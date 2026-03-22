@@ -4,19 +4,23 @@ namespace ui {
 
 Button::Button(const Config& config) : on_click_cb(config.on_click) {
   lv_button = lv_button_create(config.parent);
+  lv_obj_set_user_data(lv_button, this);
 
-  if (config.width.has_value() && config.height.has_value()) {
-    lv_obj_set_size(lv_button, config.width.value(), config.height.value());
+  if (config.size.has_value()) {
+    const auto& [width, height] = config.size.value();
+    lv_obj_set_size(lv_button, width, height);
   }
 
-  if (config.align != Align::Default) {
-    lv_obj_align(lv_button, to_lv_align(config.align), config.x_offset,
-                 config.y_offset);
+  const auto& [align, x_offset, y_offset] = config.pos;
+  if (align != Align::Default) {
+    lv_obj_align(lv_button, to_lv_align(align), x_offset, y_offset);
   }
 
   if (on_click_cb) {
     lv_obj_add_event_cb(lv_button, lvgl_event_cb, LV_EVENT_CLICKED, this);
   }
+
+  lv_obj_add_event_cb(lv_button, delete_event_cb, LV_EVENT_DELETE, this);
 
   if (!config.text.empty()) {
     lv_label = lv_label_create(lv_button);
@@ -32,6 +36,9 @@ Button::Button(const Config& config) : on_click_cb(config.on_click) {
 Button::~Button() {
   if (lv_button && on_click_cb) {
     lv_obj_remove_event_cb(lv_button, lvgl_event_cb);
+  }
+  if (lv_button) {
+    lv_obj_remove_event_cb(lv_button, delete_event_cb);
   }
 }
 
@@ -49,6 +56,13 @@ void Button::lvgl_event_cb(lv_event_t* e) {
   Button* btn_instance = static_cast<Button*>(lv_event_get_user_data(e));
   if (btn_instance && btn_instance->on_click_cb) {
     btn_instance->on_click_cb(e);
+  }
+}
+
+void Button::delete_event_cb(lv_event_t* e) {
+  Button* btn_instance = static_cast<Button*>(lv_event_get_user_data(e));
+  if (btn_instance) {
+    delete btn_instance;
   }
 }
 

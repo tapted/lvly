@@ -6,7 +6,7 @@
 
 namespace ui {
 
-class Label : public Obj {
+class Label : public Obj<Label> {
  public:
   explicit Label(lv_obj_t* parent);
   ~Label() override = default;

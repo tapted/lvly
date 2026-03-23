@@ -7,7 +7,7 @@
 
 namespace ui {
 
-class Button : public Obj {
+class Button : public Obj<Button> {
  public:
   using event_callback_t = std::function<void(lv_event_t*)>;
 

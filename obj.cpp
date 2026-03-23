@@ -2,20 +2,20 @@
 
 namespace ui {
 
-Obj::Obj(lv_obj_t* obj) : lv_obj_(obj) {
+ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {
   // Bind this C++ instance to the LVGL object
   lv_obj_set_user_data(lv_obj_, this);
   // Ensure the C++ wrapper is deleted when the LVGL object is deleted
   lv_obj_add_event_cb(lv_obj_, delete_event_cb, LV_EVENT_DELETE, this);
 }
 
-Obj::~Obj() {
+ObjBase::~ObjBase() {
   if (lv_obj_) {
     lv_obj_remove_event_cb(lv_obj_, delete_event_cb);
   }
 }
 
-void Obj::set_hidden(bool hidden) {
+void ObjBase::set_hidden(bool hidden) {
   if (hidden) {
     lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN);
   } else {
@@ -23,9 +23,9 @@ void Obj::set_hidden(bool hidden) {
   }
 }
 
-lv_obj_t* Obj::get_lv_obj() const { return lv_obj_; }
+lv_obj_t* ObjBase::get_lv_obj() const { return lv_obj_; }
 
-lv_align_t Obj::to_lv_align(Align align) {
+lv_align_t ObjBase::to_lv_align(Align align) {
   switch (align) {
     case Align::TopMid:
       return LV_ALIGN_TOP_MID;
@@ -40,8 +40,8 @@ lv_align_t Obj::to_lv_align(Align align) {
   }
 }
 
-void Obj::delete_event_cb(lv_event_t* e) {
-  Obj* obj_instance = static_cast<Obj*>(lv_event_get_user_data(e));
+void ObjBase::delete_event_cb(lv_event_t* e) {
+  ObjBase* obj_instance = static_cast<ObjBase*>(lv_event_get_user_data(e));
   if (obj_instance) {
     // Nullify the pointer so the destructor doesn't try to touch it
     obj_instance->lv_obj_ = nullptr;

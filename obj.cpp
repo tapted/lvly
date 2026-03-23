@@ -15,22 +15,6 @@ Obj::~Obj() {
   }
 }
 
-void Obj::apply_base_config(const Config& config) {
-  if (config.size.has_value()) {
-    const auto& [width, height] = config.size.value();
-    lv_obj_set_size(lv_obj_, width, height);
-  }
-
-  const auto& [align, x_offset, y_offset] = config.pos;
-  if (align != Align::Default) {
-    lv_obj_align(lv_obj_, to_lv_align(align), x_offset, y_offset);
-  }
-
-  if (config.hidden) {
-    set_hidden(true);
-  }
-}
-
 void Obj::set_hidden(bool hidden) {
   if (hidden) {
     lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN);

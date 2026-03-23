@@ -2,21 +2,7 @@
 
 namespace ui {
 
-Button::Button(const Config& config)
-    : Obj(lv_button_create(config.obj.parent)), on_click_cb_(config.on_click) {
-  // Let the base class handle size, position, and hidden state
-  apply_base_config(config.obj);
-
-  if (on_click_cb_) {
-    lv_obj_add_event_cb(lv_obj_, lvgl_event_cb, LV_EVENT_CLICKED, this);
-  }
-
-  if (!config.text.empty()) {
-    lv_label_ = lv_label_create(lv_obj_);
-    lv_label_set_text(lv_label_, config.text.c_str());
-    lv_obj_center(lv_label_);
-  }
-}
+Button::Button(lv_obj_t* parent) : Obj(lv_button_create(parent)) {}
 
 Button::~Button() {
   if (lv_obj_ && on_click_cb_) {

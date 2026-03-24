@@ -1,9 +1,10 @@
 #pragma once
 
-#include <lvgl.h>
 #include <optional>
 #include <tuple>
 #include <utility>
+
+#include "lvgl_wrapper.h"
 
 namespace ui {
 

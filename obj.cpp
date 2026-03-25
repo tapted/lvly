@@ -23,7 +23,9 @@ void ObjBase::set_hidden(bool hidden) {
   }
 }
 
-lv_obj_t* ObjBase::get_lv_obj() const { return lv_obj_; }
+lv_obj_t* ObjBase::get_lv_obj() const {
+  return lv_obj_;
+}
 
 lv_align_t ObjBase::to_lv_align(Align align) {
   switch (align) {

@@ -1,6 +1,39 @@
 #include "obj.h"
 
+#include <iostream>
+
 namespace ui {
+
+static void invoke_callback(lv_event_t* e) {
+  Callback* instance = static_cast<Callback*>(lv_event_get_user_data(e));
+  instance->invoke(e);
+}
+
+Callback::Callback(ObjBase* obj, func_t cb, lv_event_code_t filter)
+    : obj_(obj), callback_(std::move(cb)) {
+  event_descriptor_ = lv_obj_add_event_cb(obj->get_lv_obj(), invoke_callback, filter, this);
+}
+Callback::Callback(Callback&& other) noexcept
+    : obj_(other.obj_),
+      callback_(std::move(other.callback_)),
+      event_descriptor_(other.event_descriptor_) {
+  other.obj_ = nullptr;
+  other.event_descriptor_ = nullptr;
+}
+Callback::~Callback() {
+  if (!obj_ || !event_descriptor_) {
+    return;
+  }
+  auto lv_obj = obj_->get_lv_obj();
+  // If the ref from the parent is removed, it's because the parent object is
+  // being deleted, so no point removing the callback.
+  if (lv_obj) {
+    lv_obj_remove_event_dsc(lv_obj, event_descriptor_);
+  }
+}
+void Callback::invoke(lv_event_t* e) {
+  callback_(e);
+}
 
 ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {
   // Bind this C++ instance to the LVGL object
@@ -10,8 +43,11 @@ ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {
 }
 
 ObjBase::~ObjBase() {
-  if (lv_obj_) {
-    lv_obj_remove_event_cb(lv_obj_, delete_event_cb);
+  auto lv_obj = lv_obj_;
+  lv_obj_ = nullptr;
+  if (lv_obj) {
+    lv_obj_remove_event_cb(lv_obj, delete_event_cb);
+    lv_obj_delete(lv_obj);
   }
 }
 
@@ -21,6 +57,10 @@ void ObjBase::set_hidden(bool hidden) {
   } else {
     lv_obj_remove_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN);
   }
+}
+
+void ObjBase::on_event_impl(lv_event_code_t filter, Callback::func_t callback) {
+  event_callbacks_.emplace_back(this, std::move(callback), filter);
 }
 
 lv_obj_t* ObjBase::get_lv_obj() const {

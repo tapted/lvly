@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <tuple>
 #include <utility>
@@ -16,6 +17,29 @@ enum class Align {
   Default,
 };
 
+class ObjBase;
+
+/** Callback wrapper for LVGL events. */
+class Callback {
+ public:
+  using func_t = std::function<void(lv_event_t*)>;
+
+  Callback(ObjBase* obj, func_t cb, lv_event_code_t filter = LV_EVENT_ALL);
+  Callback(Callback&& other) noexcept;
+
+  Callback(const Callback& other) = delete;
+  Callback& operator=(const Callback& other) = delete;
+  Callback& operator=(Callback&& other) = delete;
+  ~Callback();
+
+  void invoke(lv_event_t* e);
+
+ private:
+  ObjBase* obj_;
+  func_t callback_;
+  lv_event_dsc_t* event_descriptor_;
+};
+
 class ObjBase {
  public:
   virtual ~ObjBase();
@@ -29,10 +53,15 @@ class ObjBase {
 
   static lv_align_t to_lv_align(Align align);
 
+  void on_event_impl(lv_event_code_t filter, Callback::func_t callback);
+
   lv_obj_t* lv_obj_ = nullptr;
 
  private:
   static void delete_event_cb(lv_event_t* e);
+
+ private:
+  std::vector<Callback> event_callbacks_;
 };
 
 template <typename T>
@@ -41,16 +70,44 @@ class Obj : public ObjBase {
   using Size = std::pair<lv_coord_t, lv_coord_t>;
   using Position = std::tuple<Align, lv_coord_t, lv_coord_t>;
 
-  T& hidden(bool hidden) {
-    set_hidden(hidden);
+  T& set_flag(lv_obj_flag_t flag, bool enabled = true) {
+    if (enabled) {
+      lv_obj_add_flag(lv_obj_, flag);
+    } else {
+      lv_obj_remove_flag(lv_obj_, flag);
+    }
     return static_cast<T&>(*this);
   }
+  T& hidden(bool hidden) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
+
   T& size(lv_coord_t width, lv_coord_t height) {
     lv_obj_set_size(lv_obj_, width, height);
     return static_cast<T&>(*this);
   }
   T& pos(Align align, lv_coord_t x_offset = 0, lv_coord_t y_offset = 0) {
     lv_obj_align(lv_obj_, to_lv_align(align), x_offset, y_offset);
+    return static_cast<T&>(*this);
+  }
+
+  T& bg_color(lv_color_t color, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_bg_color(lv_obj_, color, selector);
+    return static_cast<T&>(*this);
+  }
+  T& bg_color(uint32_t hex, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_bg_color(lv_obj_, lv_color_hex(hex), selector);
+    return static_cast<T&>(*this);
+  }
+  T& text_color(lv_color_t color, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_text_color(lv_obj_, color, selector);
+    return static_cast<T&>(*this);
+  }
+  T& text_color(uint32_t hex, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_text_color(lv_obj_, lv_color_hex(hex), selector);
+    return static_cast<T&>(*this);
+  }
+
+  T& on_event(lv_event_code_t filter, Callback::func_t callback) {
+    on_event_impl(filter, std::move(callback));
     return static_cast<T&>(*this);
   }
 

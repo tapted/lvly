@@ -51,7 +51,7 @@ class Table : public Obj<Table> {
   Table& data_mapped(const Range& items, Mapper mapper) {
     std::vector<std::string> strings;
     auto begin = std::begin(items), end = std::end(items);
-    strings.reserve(std::distance(begin, end));
+    strings.reserve(static_cast<size_t>(std::distance(begin, end)));
     std::transform(begin, end, std::back_inserter(strings), mapper);
     return set_cell_strings(strings);
   }

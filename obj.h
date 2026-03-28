@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <list>
 #include <optional>
 #include <tuple>
 #include <utility>
@@ -43,11 +44,13 @@ class Callback {
   using func_t = std::function<void(lv_event_t*)>;
 
   Callback(ObjBase* obj, func_t cb, lv_event_code_t filter = LV_EVENT_ALL);
-  Callback(Callback&& other) noexcept;
 
+  // Delete everything to enforce pointer stability
   Callback(const Callback& other) = delete;
   Callback& operator=(const Callback& other) = delete;
+  Callback(Callback&& other) = delete;
   Callback& operator=(Callback&& other) = delete;
+
   ~Callback();
 
   void invoke(lv_event_t* e);
@@ -60,10 +63,15 @@ class Callback {
 
 class ObjBase {
  public:
+  using EventToken = std::list<Callback>::iterator;
+
   virtual ~ObjBase();
 
   void set_hidden(bool hidden);
   lv_obj_t* get_lv_obj() const;
+
+  EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
+  void remove_event(EventToken token);
 
  protected:
   ObjBase() = default;
@@ -71,15 +79,13 @@ class ObjBase {
 
   static lv_align_t to_lv_align(Align align);
 
-  void on_event_impl(lv_event_code_t filter, Callback::func_t callback);
-
   lv_obj_t* lv_obj_ = nullptr;
 
  private:
   static void delete_event_cb(lv_event_t* e);
 
  private:
-  std::vector<Callback> event_callbacks_;
+  std::list<Callback> event_callbacks_;
 };
 
 template <typename T>
@@ -125,11 +131,6 @@ class Obj : public ObjBase {
   }
   T& text_font(const lv_font_t* font, lv_style_selector_t selector = 0) {
     lv_obj_set_style_text_font(lv_obj_, font, selector);
-    return static_cast<T&>(*this);
-  }
-
-  T& on_event(lv_event_code_t filter, Callback::func_t callback) {
-    on_event_impl(filter, std::move(callback));
     return static_cast<T&>(*this);
   }
 

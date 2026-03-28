@@ -13,13 +13,6 @@ Callback::Callback(ObjBase* obj, func_t cb, lv_event_code_t filter)
     : obj_(obj), callback_(std::move(cb)) {
   event_descriptor_ = lv_obj_add_event_cb(obj->get_lv_obj(), invoke_callback, filter, this);
 }
-Callback::Callback(Callback&& other) noexcept
-    : obj_(other.obj_),
-      callback_(std::move(other.callback_)),
-      event_descriptor_(other.event_descriptor_) {
-  other.obj_ = nullptr;
-  other.event_descriptor_ = nullptr;
-}
 Callback::~Callback() {
   if (!obj_ || !event_descriptor_) {
     return;
@@ -59,8 +52,14 @@ void ObjBase::set_hidden(bool hidden) {
   }
 }
 
-void ObjBase::on_event_impl(lv_event_code_t filter, Callback::func_t callback) {
+ObjBase::EventToken ObjBase::on_event(lv_event_code_t filter, Callback::func_t callback) {
   event_callbacks_.emplace_back(this, std::move(callback), filter);
+  return std::prev(event_callbacks_.end());
+}
+
+void ObjBase::remove_event(EventToken token) {
+  // Deleting the Callback will automatically remove the LVGL event callback
+  event_callbacks_.erase(token);
 }
 
 lv_obj_t* ObjBase::get_lv_obj() const {

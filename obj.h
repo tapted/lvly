@@ -8,6 +8,8 @@
 
 #include "lvgl_wrapper.h"
 
+#include "ui/callback.h"
+
 namespace ui {
 
 enum class Align {
@@ -34,31 +36,6 @@ enum class Align {
   OutRightTop = LV_ALIGN_OUT_RIGHT_TOP,
   OutRightMid = LV_ALIGN_OUT_RIGHT_MID,
   OutRightBottom = LV_ALIGN_OUT_RIGHT_BOTTOM,
-};
-
-class ObjBase;
-
-/** Callback wrapper for LVGL events. */
-class Callback {
- public:
-  using func_t = std::function<void(lv_event_t*)>;
-
-  Callback(ObjBase* obj, func_t cb, lv_event_code_t filter = LV_EVENT_ALL);
-
-  // Delete everything to enforce pointer stability
-  Callback(const Callback& other) = delete;
-  Callback& operator=(const Callback& other) = delete;
-  Callback(Callback&& other) = delete;
-  Callback& operator=(Callback&& other) = delete;
-
-  ~Callback();
-
-  void invoke(lv_event_t* e);
-
- private:
-  ObjBase* obj_;
-  func_t callback_;
-  lv_event_dsc_t* event_descriptor_;
 };
 
 class ObjBase {

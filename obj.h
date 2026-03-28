@@ -123,6 +123,10 @@ class Obj : public ObjBase {
     lv_obj_set_style_text_color(lv_obj_, lv_color_hex(hex), selector);
     return static_cast<T&>(*this);
   }
+  T& text_font(const lv_font_t* font, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_text_font(lv_obj_, font, selector);
+    return static_cast<T&>(*this);
+  }
 
   T& on_event(lv_event_code_t filter, Callback::func_t callback) {
     on_event_impl(filter, std::move(callback));

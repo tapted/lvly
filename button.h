@@ -11,12 +11,12 @@ namespace ui {
 class Button : public Obj<Button> {
  public:
   explicit Button(lv_obj_t* parent);
-  explicit Button(ObjBase* parent) : Button(parent->get_lv_obj()) {}
+  explicit Button(ObjBase* parent);
 
   ~Button() override;
 
   Button& label(const std::string& text) {
-    lv_label_ = lv_label_create(lv_obj_);
+    lv_obj_remove_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(lv_label_, text.c_str());
     lv_obj_center(lv_label_);
     return *this;

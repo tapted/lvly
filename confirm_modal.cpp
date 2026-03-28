@@ -19,9 +19,7 @@ ConfirmModal::ConfirmModal(const ConfirmModalConfig& config)
   confirm_btn_ = new Button(this);
   confirm_btn_->label(config.confirm_text)
       .on_click([this](lv_event_t* e) {
-        if (on_confirm_cb_) {
-          on_confirm_cb_(e);
-        }
+        on_confirm_cb_(e);
         hide();
       })
       .size(90, 50)
@@ -30,9 +28,7 @@ ConfirmModal::ConfirmModal(const ConfirmModalConfig& config)
   cancel_btn_ = new Button(this);
   cancel_btn_->label(config.cancel_text)
       .on_click([this](lv_event_t* e) {
-        if (on_cancel_cb_) {
-          on_cancel_cb_(e);
-        }
+        on_cancel_cb_(e);
         hide();
       })
       .size(90, 50)

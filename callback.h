@@ -11,7 +11,7 @@ class ObjBase;
 
 namespace ui {
 
-// 1. A C++11 safe equivalent of std::void_t
+// A C++11 safe equivalent of std::void_t
 template <typename... Ts>
 struct make_void {
   typedef void type;
@@ -19,7 +19,7 @@ struct make_void {
 template <typename... Ts>
 using void_t = typename make_void<Ts...>::type;
 
-// 2. Trait: Does the lambda accept an lv_event_t*?
+// Trait: Does the lambda accept an lv_event_t*?
 template <typename F, typename = void>
 struct takes_event : std::false_type {};
 
@@ -27,7 +27,7 @@ template <typename F>
 struct takes_event<F, void_t<decltype(std::declval<F>()(std::declval<lv_event_t*>()))>>
     : std::true_type {};
 
-// 3. Trait: Does the lambda accept NO arguments?
+// Trait: Does the lambda accept NO arguments?
 template <typename F, typename = void>
 struct takes_void : std::false_type {};
 
@@ -51,9 +51,10 @@ class FlexCallback {
             typename std::enable_if<!takes_event<F>::value && takes_void<F>::value, int>::type = 0>
   FlexCallback(F f) : func([f](lv_event_t*) { f(); }) {}
 
-  operator std::function<void(lv_event_t*)>() const { return func; }
   operator bool() const { return !!func; }
-  void operator()(lv_event_t* e) const { func(e); }
+  void operator()(lv_event_t* e) const {
+    if (func) func(e);
+  }
 };
 
 /** Callback wrapper for LVGL events. */

@@ -88,6 +88,10 @@ class Obj : public ObjBase {
     lv_obj_align(lv_obj_, to_lv_align(align), x_offset, y_offset);
     return static_cast<T&>(*this);
   }
+  T& center_on_parent() {
+    lv_obj_center(lv_obj_);
+    return static_cast<T&>(*this);
+  }
 
   T& bg_color(lv_color_t color, lv_style_selector_t selector = 0) {
     lv_obj_set_style_bg_color(lv_obj_, color, selector);

@@ -1,0 +1,34 @@
+#pragma once
+
+#include <string>
+
+#include "lvgl_wrapper.h"
+#include "obj.h"
+
+namespace ui {
+
+class Roller : public Obj<Roller> {
+ public:
+  explicit Roller(lv_obj_t* parent);
+  explicit Roller(ObjBase* parent);
+  ~Roller() override = default;
+
+  Roller& options(const std::string& values, lv_roller_mode_t mode = LV_ROLLER_MODE_NORMAL) {
+    lv_roller_set_options(lv_obj_, values.c_str(), mode);
+    return *this;
+  }
+
+  Roller& visible_row_count(uint32_t row_count) {
+    lv_roller_set_visible_row_count(lv_obj_, row_count);
+    return *this;
+  }
+
+  uint32_t selected() const { return lv_roller_get_selected(lv_obj_); }
+
+  Roller& selected(uint32_t value, lv_anim_enable_t anim = LV_ANIM_OFF) {
+    lv_roller_set_selected(lv_obj_, value, anim);
+    return *this;
+  }
+};
+
+}  // namespace ui

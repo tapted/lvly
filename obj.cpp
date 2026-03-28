@@ -44,14 +44,6 @@ ObjBase::~ObjBase() {
   }
 }
 
-void ObjBase::set_hidden(bool hidden) {
-  if (hidden) {
-    lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN);
-  } else {
-    lv_obj_remove_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN);
-  }
-}
-
 ObjBase::EventToken ObjBase::on_event(lv_event_code_t filter, Callback::func_t callback) {
   event_callbacks_.emplace_back(this, std::move(callback), filter);
   return std::prev(event_callbacks_.end());

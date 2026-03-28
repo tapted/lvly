@@ -67,7 +67,6 @@ class ObjBase {
 
   virtual ~ObjBase();
 
-  void set_hidden(bool hidden);
   lv_obj_t* get_lv_obj() const;
 
   EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
@@ -131,6 +130,10 @@ class Obj : public ObjBase {
   }
   T& text_font(const lv_font_t* font, lv_style_selector_t selector = 0) {
     lv_obj_set_style_text_font(lv_obj_, font, selector);
+    return static_cast<T&>(*this);
+  }
+  T& pad_all(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_all(lv_obj_, value, selector);
     return static_cast<T&>(*this);
   }
 

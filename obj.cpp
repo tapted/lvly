@@ -68,18 +68,7 @@ lv_obj_t* ObjBase::get_lv_obj() const {
 }
 
 lv_align_t ObjBase::to_lv_align(Align align) {
-  switch (align) {
-    case Align::TopMid:
-      return LV_ALIGN_TOP_MID;
-    case Align::Center:
-      return LV_ALIGN_CENTER;
-    case Align::LeftMid:
-      return LV_ALIGN_LEFT_MID;
-    case Align::BottomMid:
-      return LV_ALIGN_BOTTOM_MID;
-    default:
-      return LV_ALIGN_CENTER;
-  }
+  return static_cast<lv_align_t>(align);
 }
 
 void ObjBase::delete_event_cb(lv_event_t* e) {

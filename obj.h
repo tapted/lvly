@@ -10,11 +10,29 @@
 namespace ui {
 
 enum class Align {
-  TopMid,
-  Center,
-  LeftMid,
-  BottomMid,
-  Default,
+  Default = LV_ALIGN_DEFAULT,
+  TopLeft = LV_ALIGN_TOP_LEFT,
+  TopMid = LV_ALIGN_TOP_MID,
+  TopRight = LV_ALIGN_TOP_RIGHT,
+  BottomLeft = LV_ALIGN_BOTTOM_LEFT,
+  BottomMid = LV_ALIGN_BOTTOM_MID,
+  BottomRight = LV_ALIGN_BOTTOM_RIGHT,
+  LeftMid = LV_ALIGN_LEFT_MID,
+  RightMid = LV_ALIGN_RIGHT_MID,
+  Center = LV_ALIGN_CENTER,
+
+  OutTopLeft = LV_ALIGN_OUT_TOP_LEFT,
+  OutTopMid = LV_ALIGN_OUT_TOP_MID,
+  OutTopRight = LV_ALIGN_OUT_TOP_RIGHT,
+  OutBottomLeft = LV_ALIGN_OUT_BOTTOM_LEFT,
+  OutBottomMid = LV_ALIGN_OUT_BOTTOM_MID,
+  OutBottomRight = LV_ALIGN_OUT_BOTTOM_RIGHT,
+  OutLeftTop = LV_ALIGN_OUT_LEFT_TOP,
+  OutLeftMid = LV_ALIGN_OUT_LEFT_MID,
+  OutLeftBottom = LV_ALIGN_OUT_LEFT_BOTTOM,
+  OutRightTop = LV_ALIGN_OUT_RIGHT_TOP,
+  OutRightMid = LV_ALIGN_OUT_RIGHT_MID,
+  OutRightBottom = LV_ALIGN_OUT_RIGHT_BOTTOM,
 };
 
 class ObjBase;

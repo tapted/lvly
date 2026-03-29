@@ -54,6 +54,7 @@ class ObjBase {
   explicit ObjBase(lv_obj_t* obj);
 
   static lv_align_t to_lv_align(Align align);
+  static lv_text_align_t to_lv_text_align(Align align);
 
   lv_obj_t* lv_obj_ = nullptr;
 
@@ -141,6 +142,10 @@ class Obj : public ObjBase {
   }
   T& text_font(const lv_font_t* font, lv_style_selector_t selector = 0) {
     lv_obj_set_style_text_font(lv_obj_, font, selector);
+    return static_cast<T&>(*this);
+  }
+  T& text_align(Align align = Align::Center, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_text_align(lv_obj_, to_lv_text_align(align), selector);
     return static_cast<T&>(*this);
   }
 

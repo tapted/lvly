@@ -38,6 +38,25 @@ lv_align_t ObjBase::to_lv_align(Align align) {
   return static_cast<lv_align_t>(align);
 }
 
+lv_text_align_t ObjBase::to_lv_text_align(Align align) {
+  switch (align) {
+    case Align::TopLeft:
+    case Align::LeftMid:
+    case Align::BottomLeft:
+      return LV_TEXT_ALIGN_LEFT;
+    case Align::TopMid:
+    case Align::Center:
+    case Align::BottomMid:
+      return LV_TEXT_ALIGN_CENTER;
+    case Align::TopRight:
+    case Align::RightMid:
+    case Align::BottomRight:
+      return LV_TEXT_ALIGN_RIGHT;
+    default:
+      return LV_TEXT_ALIGN_AUTO;
+  }
+}
+
 void ObjBase::delete_event_cb(lv_event_t* e) {
   ObjBase* obj_instance = static_cast<ObjBase*>(lv_event_get_user_data(e));
   if (obj_instance) {

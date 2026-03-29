@@ -23,12 +23,13 @@ class Button : public Obj<Button> {
   }
 
   Button& on_click(Callback::func_t cb) {
-    on_event(LV_EVENT_CLICKED, std::move(cb));
+    click_event_token_ = on_event(LV_EVENT_CLICKED, std::move(cb));
     return *this;
   }
 
  private:
   lv_obj_t* lv_label_ = nullptr;
+  SingleEventToken click_event_token_{this};
 };
 
 }  // namespace ui

@@ -64,6 +64,28 @@ class ObjBase {
   std::list<Callback> event_callbacks_;
 };
 
+class SingleEventToken {
+ public:
+  explicit SingleEventToken(ObjBase* owner) : owner_(owner) {}
+
+  SingleEventToken& operator=(ObjBase::EventToken token) {
+    if (set) {
+      owner_->remove_event(token_);
+    }
+    token_ = token;
+    set = true;
+    return *this;
+  }
+
+ private:
+  SingleEventToken(const SingleEventToken& other) = delete;
+  SingleEventToken& operator=(const SingleEventToken& other) = delete;
+
+  ObjBase* owner_;
+  ObjBase::EventToken token_{};
+  bool set = false;
+};
+
 template <typename T>
 class Obj : public ObjBase {
  public:
@@ -78,8 +100,8 @@ class Obj : public ObjBase {
     }
     return static_cast<T&>(*this);
   }
-  T& hidden(bool hidden) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
-
+  T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
+  T& clickable(bool clickable = true) { return set_flag(LV_OBJ_FLAG_CLICKABLE, clickable); }
   T& size(lv_coord_t width, lv_coord_t height) {
     lv_obj_set_size(lv_obj_, width, height);
     return static_cast<T&>(*this);
@@ -101,6 +123,14 @@ class Obj : public ObjBase {
     lv_obj_set_style_bg_color(lv_obj_, lv_color_hex(hex), selector);
     return static_cast<T&>(*this);
   }
+  T& bg_opa(lv_opa_t opa, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_bg_opa(lv_obj_, opa, selector);
+    return static_cast<T&>(*this);
+  }
+  T& bg_opa(float opa, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_bg_opa(lv_obj_, static_cast<lv_opa_t>(opa * 255), selector);
+    return static_cast<T&>(*this);
+  }
   T& text_color(lv_color_t color, lv_style_selector_t selector = 0) {
     lv_obj_set_style_text_color(lv_obj_, color, selector);
     return static_cast<T&>(*this);
@@ -111,6 +141,11 @@ class Obj : public ObjBase {
   }
   T& text_font(const lv_font_t* font, lv_style_selector_t selector = 0) {
     lv_obj_set_style_text_font(lv_obj_, font, selector);
+    return static_cast<T&>(*this);
+  }
+
+  T& border_width(int32_t width, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_border_width(lv_obj_, width, selector);
     return static_cast<T&>(*this);
   }
   T& pad_all(lv_coord_t value, lv_style_selector_t selector = 0) {

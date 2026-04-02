@@ -24,6 +24,12 @@ void DelayedEvent::set(uint32_t delay_ms, std::function<void()> callback) {
   timer_ = lv_timer_create(delayed_event_timer_cb, delay_ms, this);
 }
 
+void DelayedEvent::restart() {
+  if (timer_) {
+    lv_timer_reset(timer_);
+  }
+}
+
 void DelayedEvent::invoke() {
   if (callback_) {
     callback_();

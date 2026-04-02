@@ -12,6 +12,7 @@ class DelayedEvent {
   ~DelayedEvent();
 
   void set(uint32_t delay_ms, std::function<void()> callback);
+  void restart();
   void clear();
 
   void invoke();

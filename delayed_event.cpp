@@ -17,11 +17,14 @@ DelayedEvent::~DelayedEvent() {
 }
 
 void DelayedEvent::set(uint32_t delay_ms, std::function<void()> callback) {
-  if (timer_) {
-    lv_timer_del(timer_);
-  }
   callback_ = std::move(callback);
-  timer_ = lv_timer_create(delayed_event_timer_cb, delay_ms, this);
+  if (timer_) {
+    lv_timer_set_period(timer_, delay_ms);
+    lv_timer_reset(timer_);
+    lv_timer_resume(timer_);
+  } else {
+    timer_ = lv_timer_create(delayed_event_timer_cb, delay_ms, this);
+  }
 }
 
 void DelayedEvent::restart() {
@@ -40,8 +43,9 @@ void DelayedEvent::invoke() {
 void DelayedEvent::clear() {
   callback_ = nullptr;
   if (timer_) {
-    lv_timer_del(timer_);
-    timer_ = nullptr;
+    // Put the timer to sleep indefinitely instead of deleting it.
+    // Your new set() method will wake it back up with lv_timer_resume()!
+    lv_timer_pause(timer_);
   }
 }
 

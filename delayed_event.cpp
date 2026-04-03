@@ -34,17 +34,16 @@ void DelayedEvent::restart() {
 }
 
 void DelayedEvent::invoke() {
-  if (callback_) {
-    callback_();
-  }
+  // Invoking the callback might require updates to `this`, so clear first.
+  auto callback = std::move(callback_);
   clear();
+  if (callback) callback();
 }
 
 void DelayedEvent::clear() {
   callback_ = nullptr;
   if (timer_) {
     // Put the timer to sleep indefinitely instead of deleting it.
-    // Your new set() method will wake it back up with lv_timer_resume()!
     lv_timer_pause(timer_);
   }
 }

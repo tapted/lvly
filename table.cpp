@@ -8,7 +8,11 @@ Table::Table(lv_obj_t* parent) : Obj(lv_table_create(parent)) {
   lv_obj_set_style_bg_opa(lv_obj_, LV_OPA_TRANSP, LV_PART_MAIN);
   lv_obj_set_style_border_width(lv_obj_, 0, LV_PART_MAIN);
 
-  lv_obj_set_style_pad_all(lv_obj_, 5, LV_PART_ITEMS);
+  lv_obj_set_style_pad_top(lv_obj_, 10, LV_PART_ITEMS);
+  lv_obj_set_style_pad_bottom(lv_obj_, 10, LV_PART_ITEMS);
+  lv_obj_set_style_pad_left(lv_obj_, 5, LV_PART_ITEMS);
+  lv_obj_set_style_pad_right(lv_obj_, 5, LV_PART_ITEMS);
+
   lv_obj_set_style_bg_color(lv_obj_, lv_color_hex(0x333333), LV_PART_ITEMS);
   lv_obj_set_style_bg_opa(lv_obj_, LV_OPA_100, LV_PART_ITEMS);
   lv_obj_set_style_text_color(lv_obj_, lv_color_hex(0xFFFFFF), LV_PART_ITEMS);
@@ -17,8 +21,8 @@ Table::Table(lv_obj_t* parent) : Obj(lv_table_create(parent)) {
   // Center the text inside the cells
   lv_obj_set_style_text_align(lv_obj_, LV_TEXT_ALIGN_CENTER, LV_PART_ITEMS);
 
-  lv_obj_set_style_pad_row(lv_obj_, 2, LV_PART_MAIN);
-  lv_obj_set_style_pad_column(lv_obj_, 2, LV_PART_MAIN);
+  lv_obj_set_style_pad_row(lv_obj_, 4, LV_PART_MAIN);
+  lv_obj_set_style_pad_column(lv_obj_, 4, LV_PART_MAIN);
   lv_obj_set_style_radius(lv_obj_, 4, LV_PART_ITEMS);
 
   // Start with 1 column, but don't hardcode the width here.

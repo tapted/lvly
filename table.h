@@ -46,6 +46,14 @@ class Table : public Obj<Table> {
     return *this;
   }
 
+  Table& cell_padding(lv_coord_t vertical, lv_coord_t horizontal) {
+    lv_obj_set_style_pad_top(lv_obj_, vertical, LV_PART_ITEMS);
+    lv_obj_set_style_pad_bottom(lv_obj_, vertical, LV_PART_ITEMS);
+    lv_obj_set_style_pad_left(lv_obj_, horizontal, LV_PART_ITEMS);
+    lv_obj_set_style_pad_right(lv_obj_, horizontal, LV_PART_ITEMS);
+    return *this;
+  }
+
   // Accepts a lambda that dictates exactly how to stringify each item
   template <typename Range, typename Mapper>
   Table& data_mapped(const Range& items, Mapper mapper) {

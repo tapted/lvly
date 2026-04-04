@@ -1,7 +1,7 @@
 #pragma once
 
 #include <algorithm>
-#include <fmt/core.h>
+#include <format>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -64,11 +64,11 @@ class Table : public Obj<Table> {
     return set_cell_strings(strings);
   }
 
-  // 2. The Format Wrapper: Forwards a fmt::format lambda to the engine
+  // 2. The Format Wrapper: Forwards a std::format lambda to the engine
   template <typename Range, typename ItemType = typename Range::value_type>
-  Table& data(const Range& items, fmt::format_string<ItemType> format_str) {
+  Table& data(const Range& items, std::format_string<ItemType> format_str) {
     return data_mapped(items,
-                       [format_str](const auto& item) { return fmt::format(format_str, item); });
+                       [format_str](const auto& item) { return std::format(format_str, item); });
   }
 
   template <typename Range>

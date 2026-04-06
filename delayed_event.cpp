@@ -16,6 +16,14 @@ DelayedEvent::~DelayedEvent() {
   }
 }
 
+void DelayedEvent::run_once(uint32_t delay_ms, std::function<void()> callback) {
+  DelayedEvent* event = new DelayedEvent();
+  event->set(delay_ms, [event, callback = std::move(callback)]() {
+    callback();
+    delete event;  // Clean up after running
+  });
+}
+
 void DelayedEvent::set(uint32_t delay_ms, std::function<void()> callback) {
   callback_ = std::move(callback);
   if (timer_) {

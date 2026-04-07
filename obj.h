@@ -103,7 +103,7 @@ class Obj : public ObjBase {
   }
   T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
   T& clickable(bool clickable = true) { return set_flag(LV_OBJ_FLAG_CLICKABLE, clickable); }
-  T& size(lv_coord_t width, lv_coord_t height) {
+  T& size(lv_coord_t width, lv_coord_t height = LV_SIZE_CONTENT) {
     lv_obj_set_size(lv_obj_, width, height);
     return static_cast<T&>(*this);
   }

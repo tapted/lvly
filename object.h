@@ -11,6 +11,16 @@ class Object : public Obj<Object> {
   static Object* adopt(lv_obj_t* existing_obj);
   ~Object();
 
+  Object& flex_flow(lv_flex_flow_t flow) {
+    lv_obj_set_flex_flow(lv_obj_, flow);
+    return *this;
+  }
+  Object& flex_align(lv_flex_align_t main_place, lv_flex_align_t cross_place,
+                     lv_flex_align_t track_place) {
+    lv_obj_set_flex_align(lv_obj_, main_place, cross_place, track_place);
+    return *this;
+  }
+
  private:
   struct AdoptTag {};
   Object(lv_obj_t* existing_obj, AdoptTag);

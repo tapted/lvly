@@ -13,6 +13,8 @@ class Button : public Obj<Button> {
   explicit Button(lv_obj_t* parent);
   explicit Button(ObjBase* parent);
 
+  static Button& in(ObjBase* parent) { return *new Button(parent); }
+
   ~Button() override;
 
   Button& label(const std::string& text) {

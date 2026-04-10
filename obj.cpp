@@ -1,7 +1,5 @@
 #include "obj.h"
 
-#include <iostream>
-
 namespace ui {
 
 ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {

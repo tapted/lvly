@@ -116,6 +116,10 @@ class Obj : public ObjBase {
     lv_obj_center(lv_obj_);
     return static_cast<T&>(*this);
   }
+  T& radius(lv_coord_t radius = LV_RADIUS_CIRCLE, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_radius(lv_obj_, radius, selector);
+    return static_cast<T&>(*this);
+  }
 
   T& bg_color(lv_color_t color, lv_style_selector_t selector = 0) {
     lv_obj_set_style_bg_color(lv_obj_, color, selector);
@@ -152,6 +156,14 @@ class Obj : public ObjBase {
 
   T& border_width(int32_t width, lv_style_selector_t selector = 0) {
     lv_obj_set_style_border_width(lv_obj_, width, selector);
+    return static_cast<T&>(*this);
+  }
+  T& border_color(lv_color_t color, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_border_color(lv_obj_, color, selector);
+    return static_cast<T&>(*this);
+  }
+  T& border_color(uint32_t hex, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_border_color(lv_obj_, lv_color_hex(hex), selector);
     return static_cast<T&>(*this);
   }
   T& pad_all(lv_coord_t value, lv_style_selector_t selector = 0) {

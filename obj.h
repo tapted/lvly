@@ -101,6 +101,7 @@ class Obj : public ObjBase {
     }
     return static_cast<T&>(*this);
   }
+  T& scrollable(bool scrollable = true) { return set_flag(LV_OBJ_FLAG_SCROLLABLE, scrollable); }
   T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
   T& clickable(bool clickable = true) { return set_flag(LV_OBJ_FLAG_CLICKABLE, clickable); }
   T& size(lv_coord_t width, lv_coord_t height = LV_SIZE_CONTENT) {

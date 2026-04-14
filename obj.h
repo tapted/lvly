@@ -44,7 +44,7 @@ class ObjBase {
 
   virtual ~ObjBase();
 
-  lv_obj_t* get_lv_obj() const;
+  lv_obj_t* get_lv_obj() { return lv_obj_; }
 
   EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
   void remove_event(EventToken token);
@@ -53,7 +53,7 @@ class ObjBase {
   ObjBase() = default;
   explicit ObjBase(lv_obj_t* obj);
 
-  static lv_align_t to_lv_align(Align align);
+  static lv_align_t to_lv_align(Align align) { return static_cast<lv_align_t>(align); }
   static lv_text_align_t to_lv_text_align(Align align);
 
   lv_obj_t* lv_obj_ = nullptr;

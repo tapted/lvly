@@ -28,14 +28,6 @@ void ObjBase::remove_event(EventToken token) {
   event_callbacks_.erase(token);
 }
 
-lv_obj_t* ObjBase::get_lv_obj() const {
-  return lv_obj_;
-}
-
-lv_align_t ObjBase::to_lv_align(Align align) {
-  return static_cast<lv_align_t>(align);
-}
-
 lv_text_align_t ObjBase::to_lv_text_align(Align align) {
   switch (align) {
     case Align::TopLeft:

@@ -11,6 +11,10 @@ class Object : public Obj<Object> {
   static Object* adopt(lv_obj_t* existing_obj);
   ~Object();
 
+  Object& layout(lv_layout_t layout) {
+    lv_obj_set_layout(lv_obj_, layout);
+    return *this;
+  }
   Object& flex_flow(lv_flex_flow_t flow) {
     lv_obj_set_flex_flow(lv_obj_, flow);
     return *this;

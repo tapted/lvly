@@ -129,7 +129,9 @@ class Obj : public ObjBase {
     lv_obj_set_style_bg_color(lv_obj_, lv_color_hex(hex), selector);
     return static_cast<T&>(*this);
   }
-  T& bg_opa(lv_opa_t opa, lv_style_selector_t selector = 0) {
+  // Accept opacity as either a 0-255 integer or a 0.0-1.0 float. Takes int because lv_opa_t is
+  // a typedef for uint8_t and will confuse overload resolution.
+  T& bg_opa(int opa, lv_style_selector_t selector = 0) {
     lv_obj_set_style_bg_opa(lv_obj_, opa, selector);
     return static_cast<T&>(*this);
   }

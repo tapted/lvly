@@ -93,6 +93,14 @@ class Obj : public ObjBase {
   using Size = std::pair<lv_coord_t, lv_coord_t>;
   using Position = std::tuple<Align, lv_coord_t, lv_coord_t>;
 
+  T& set_state(lv_state_t state, bool enabled = true) {
+    if (enabled) {
+      lv_obj_add_state(lv_obj_, state);
+    } else {
+      lv_obj_remove_state(lv_obj_, state);
+    }
+    return static_cast<T&>(*this);
+  }
   T& set_flag(lv_obj_flag_t flag, bool enabled = true) {
     if (enabled) {
       lv_obj_add_flag(lv_obj_, flag);
@@ -104,6 +112,11 @@ class Obj : public ObjBase {
   T& scrollable(bool scrollable = true) { return set_flag(LV_OBJ_FLAG_SCROLLABLE, scrollable); }
   T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
   T& clickable(bool clickable = true) { return set_flag(LV_OBJ_FLAG_CLICKABLE, clickable); }
+  T& disable(bool disable = true) { return set_state(LV_STATE_DISABLED, disable); }
+  T& scrollbar_mode(lv_scrollbar_mode_t mode) {
+    lv_obj_set_scrollbar_mode(lv_obj_, mode);
+    return static_cast<T&>(*this);
+  }
   T& size(lv_coord_t width, lv_coord_t height = LV_SIZE_CONTENT) {
     lv_obj_set_size(lv_obj_, width, height);
     return static_cast<T&>(*this);
@@ -114,6 +127,10 @@ class Obj : public ObjBase {
   }
   T& center_on_parent() {
     lv_obj_center(lv_obj_);
+    return static_cast<T&>(*this);
+  }
+  T& move_foreground() {
+    lv_obj_move_foreground(lv_obj_);
     return static_cast<T&>(*this);
   }
   T& radius(lv_coord_t radius = LV_RADIUS_CIRCLE, lv_style_selector_t selector = 0) {
@@ -170,6 +187,10 @@ class Obj : public ObjBase {
   }
   T& pad_all(lv_coord_t value, lv_style_selector_t selector = 0) {
     lv_obj_set_style_pad_all(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
+  T& delete_all_children() {
+    lv_obj_clean(lv_obj_);
     return static_cast<T&>(*this);
   }
 

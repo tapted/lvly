@@ -49,6 +49,9 @@ class ObjBase {
   EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
   void remove_event(EventToken token);
 
+  void delete_all_children() { lv_obj_clean(lv_obj_); }
+  void remove_from_parent() { lv_obj_delete(lv_obj_); }
+
  protected:
   ObjBase() = default;
   explicit ObjBase(lv_obj_t* obj);
@@ -187,10 +190,6 @@ class Obj : public ObjBase {
   }
   T& pad_all(lv_coord_t value, lv_style_selector_t selector = 0) {
     lv_obj_set_style_pad_all(lv_obj_, value, selector);
-    return static_cast<T&>(*this);
-  }
-  T& delete_all_children() {
-    lv_obj_clean(lv_obj_);
     return static_cast<T&>(*this);
   }
 

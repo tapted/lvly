@@ -20,6 +20,8 @@ class Spinbox : public Obj<Spinbox> {
   // Overridden to properly route height to the internal spinbox
   Spinbox& size(lv_coord_t width, lv_coord_t height = LV_SIZE_CONTENT, lv_coord_t button_size = 0);
 
+  Spinbox& hide_arrows(bool hide = true);
+
   Spinbox& value(int32_t val) {
     update_digit_format(val, lv_spinbox_get_step(spinbox_obj_));
     lv_spinbox_set_value(spinbox_obj_, val);

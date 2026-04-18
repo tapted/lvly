@@ -92,6 +92,12 @@ Spinbox& Spinbox::size(lv_coord_t width, lv_coord_t height, lv_coord_t button_si
   return *this;
 }
 
+Spinbox& Spinbox::hide_arrows(bool hide) {
+  shift_left_btn_->hidden(hide);
+  shift_right_btn_->hidden(hide);
+  return *this;
+}
+
 void Spinbox::layout_buttons(lv_coord_t height) {
   // Flexbox handles the X/Y positioning automatically.
   // We just need to give the buttons a square size based on the height.

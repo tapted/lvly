@@ -116,6 +116,9 @@ class Obj : public ObjBase {
   T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
   T& clickable(bool clickable = true) { return set_flag(LV_OBJ_FLAG_CLICKABLE, clickable); }
   T& disable(bool disable = true) { return set_state(LV_STATE_DISABLED, disable); }
+
+  bool is_hidden() const { return lv_obj_has_flag(lv_obj_, LV_OBJ_FLAG_HIDDEN); }
+
   T& scrollbar_mode(lv_scrollbar_mode_t mode) {
     lv_obj_set_scrollbar_mode(lv_obj_, mode);
     return static_cast<T&>(*this);

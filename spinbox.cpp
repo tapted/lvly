@@ -32,24 +32,39 @@ Spinbox::Spinbox(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
   lv_obj_set_style_bg_image_src(increment_btn_->get_lv_obj(), LV_SYMBOL_PLUS, 0);
   lv_obj_set_style_bg_image_src(shift_right_btn_->get_lv_obj(), LV_SYMBOL_RIGHT, 0);
 
-  // 4. Hook up click callbacks
-  decrement_btn_->on_click([this] { lv_spinbox_decrement(spinbox_obj_); });
-  increment_btn_->on_click([this] { lv_spinbox_increment(spinbox_obj_); });
+  decrement_btn_->on_click([this] {
+    int32_t val = get_value() - lv_spinbox_get_step(spinbox_obj_);
+    if (val < min_val_) val = min_val_;
+    value(val);  // Safely triggers the pre-calc
+  });
+
+  increment_btn_->on_click([this] {
+    int32_t val = get_value() + lv_spinbox_get_step(spinbox_obj_);
+    if (val > max_val_) val = max_val_;
+    value(val);  // Safely triggers the pre-calc
+  });
 
   shift_left_btn_->on_click([this] {
-    lv_spinbox_step_prev(spinbox_obj_);
-    update_button_states();
+    uint32_t current_step = lv_spinbox_get_step(spinbox_obj_);
+    if (current_step < 100000000) {
+      step(current_step * 10);  // Move cursor left
+    }
   });
 
   shift_right_btn_->on_click([this] {
-    lv_spinbox_step_next(spinbox_obj_);
-    update_button_states();
+    uint32_t current_step = lv_spinbox_get_step(spinbox_obj_);
+    if (current_step > 1) {
+      step(current_step / 10);  // Move cursor right
+    }
   });
+
+  // Ensure initial range defaults are applied to LVGL
+  lv_spinbox_set_range(spinbox_obj_, min_val_, max_val_);
 
   text_align(Align::RightMid);  // Right align by default (it's numbers).
 
   // Apply default button states
-  update_button_states();
+  value(0);  // Initialize formatting
 
   // 5. Auto-Layout Hook: Match buttons to the spinbox's native height
   on_event(LV_EVENT_SIZE_CHANGED, [this](lv_event_t* e) {
@@ -86,7 +101,42 @@ void Spinbox::layout_buttons(lv_coord_t height) {
   shift_right_btn_->size(height, height);
 }
 
-void Spinbox::update_button_states() {
+// --- Dynamic Formatting Magic ---
+void Spinbox::update_digit_format(int32_t target_val, uint32_t target_step) {
+  // 1. How many digits does the physical number require? (e.g. 500 requires 3)
+  int32_t abs_val = std::abs(target_val);
+  uint32_t num_digits = 1;
+  while (abs_val >= 10) {
+    num_digits++;
+    abs_val /= 10;
+  }
+
+  // 2. How many digits does the cursor require? (e.g. Editing thousands requires 4)
+  uint32_t step_digits = 1;
+  uint32_t temp_step = target_step;
+  while (temp_step >= 10) {
+    step_digits++;
+    temp_step /= 10;
+  }
+
+  // 3. The true format is the larger of the two!
+  digit_count_ = std::max(num_digits, step_digits);
+  if (digit_count_ > 9) digit_count_ = 9;
+
+  // 4. Update the format (LVGL expands the text box)
+  lv_spinbox_set_digit_format(spinbox_obj_, digit_count_, 0);
+
+  // CRITICAL FIX 1: LVGL permanently clamps the internal range_max down when
+  // digit format is reduced. We MUST aggressively restore our custom bounds
+  // every time we alter the format so it is allowed to grow again!
+  lv_spinbox_set_range(spinbox_obj_, min_val_, max_val_);
+
+  // CRITICAL FIX 2: Changing digit formats resets the cursor (step) back to 1
+  // in many LVGL versions. We restore it here so the user's cursor doesn't jump.
+  lv_spinbox_set_step(spinbox_obj_, target_step);
+}
+
+void Spinbox::sync_button_states() {
   uint32_t current_step = lv_spinbox_get_step(spinbox_obj_);
 
   // If step is 1, we are at the right-most digit (ones place)
@@ -96,13 +146,7 @@ void Spinbox::update_button_states() {
     lv_obj_remove_state(shift_right_btn_->get_lv_obj(), LV_STATE_DISABLED);
   }
 
-  // Calculate the max step using digit_count_ (e.g. 5 digits = max step of 10000)
-  uint32_t max_step = 1;
-  for (uint32_t i = 1; i < digit_count_; ++i) {
-    max_step *= 10;
-  }
-
-  if (current_step >= max_step) {
+  if (digit_count_ >= 9 || (current_step * 10) > max_val_) {
     lv_obj_add_state(shift_left_btn_->get_lv_obj(), LV_STATE_DISABLED);
   } else {
     lv_obj_remove_state(shift_left_btn_->get_lv_obj(), LV_STATE_DISABLED);

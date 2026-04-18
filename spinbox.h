@@ -20,22 +20,23 @@ class Spinbox : public Obj<Spinbox> {
   // Overridden to properly route height to the internal spinbox
   Spinbox& size(lv_coord_t width, lv_coord_t height = LV_SIZE_CONTENT, lv_coord_t button_size = 0);
 
-  Spinbox& value(int32_t value) {
-    lv_spinbox_set_value(spinbox_obj_, value);
+  Spinbox& value(int32_t val) {
+    update_digit_format(val, lv_spinbox_get_step(spinbox_obj_));
+    lv_spinbox_set_value(spinbox_obj_, val);
+    sync_button_states();
     return *this;
   }
-  Spinbox& digit_format(uint32_t digit_count, uint32_t decimal_places = 0) {
-    digit_count_ = digit_count;
-    lv_spinbox_set_digit_format(spinbox_obj_, digit_count, decimal_places);
-    update_button_states();
+
+  Spinbox& step(uint32_t step_val) {
+    update_digit_format(lv_spinbox_get_value(spinbox_obj_), step_val);
+    lv_spinbox_set_step(spinbox_obj_, step_val);
+    sync_button_states();
     return *this;
   }
-  Spinbox& step(uint32_t step) {
-    lv_spinbox_set_step(spinbox_obj_, step);
-    update_button_states();
-    return *this;
-  }
+
   Spinbox& range(int32_t min, int32_t max) {
+    min_val_ = min;
+    max_val_ = max;
     lv_spinbox_set_range(spinbox_obj_, min, max);
     return *this;
   }
@@ -59,7 +60,8 @@ class Spinbox : public Obj<Spinbox> {
 
  private:
   void layout_buttons(lv_coord_t height);
-  void update_button_states();
+  void update_digit_format(int32_t target_val, uint32_t target_step);
+  void sync_button_states();
 
   lv_obj_t* spinbox_obj_ = nullptr;  // The actual LVGL spinbox
 
@@ -68,8 +70,11 @@ class Spinbox : public Obj<Spinbox> {
   ui::Button* increment_btn_ = nullptr;
   ui::Button* shift_right_btn_ = nullptr;
 
-  uint32_t digit_count_ = 5;  // LVGL spinbox default is usually 5
+  uint32_t digit_count_ = 1;  // LVGL spinbox default is usually 5
   lv_coord_t custom_button_size_ = 0;
+
+  int32_t min_val_ = 0;
+  int32_t max_val_ = 99999999;  // Default absolute maximum
 };
 
 }  // namespace ui

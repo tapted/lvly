@@ -96,6 +96,9 @@ class Obj : public ObjBase {
   using Size = std::pair<lv_coord_t, lv_coord_t>;
   using Position = std::tuple<Align, lv_coord_t, lv_coord_t>;
 
+  T* operator->() { return static_cast<T*>(this); }
+  const T* operator->() const { return static_cast<const T*>(this); }
+
   T& set_state(lv_state_t state, bool enabled = true) {
     if (enabled) {
       lv_obj_add_state(lv_obj_, state);

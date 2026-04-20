@@ -24,6 +24,10 @@ class Object : public Obj<Object> {
     lv_obj_set_flex_align(lv_obj_, main_place, cross_place, track_place);
     return *this;
   }
+  Object& pad_row(lv_coord_t row_gap, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_row(lv_obj_, row_gap, selector);
+    return *this;
+  }
 
  private:
   struct AdoptTag {};

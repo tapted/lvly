@@ -14,6 +14,7 @@ class DelayedEvent {
   static void run_once(uint32_t delay_ms, std::function<void()> callback);
 
   void set(uint32_t delay_ms, std::function<void()> callback);
+  bool is_set() const { return callback_ != nullptr; }
   void restart();
   void clear();
 

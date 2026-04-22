@@ -9,6 +9,20 @@ ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {
   lv_obj_add_event_cb(lv_obj_, delete_event_cb, LV_EVENT_DELETE, this);
 }
 
+// static
+void ObjBase::hide(std::initializer_list<ObjBase*> objects) {
+  for (ObjBase* obj : objects) {
+    if (obj) lv_obj_add_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
+  }
+}
+
+// static
+void ObjBase::show(std::initializer_list<ObjBase*> objects) {
+  for (ObjBase* obj : objects) {
+    if (obj) lv_obj_remove_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
+  }
+}
+
 ObjBase::~ObjBase() {
   auto lv_obj = lv_obj_;
   lv_obj_ = nullptr;

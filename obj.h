@@ -42,6 +42,9 @@ class ObjBase {
  public:
   using EventToken = std::list<Callback>::iterator;
 
+  static void hide(std::initializer_list<ObjBase*> objects);
+  static void show(std::initializer_list<ObjBase*> objects);
+
   virtual ~ObjBase();
 
   lv_obj_t* get_lv_obj() { return lv_obj_; }

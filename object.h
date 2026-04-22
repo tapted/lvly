@@ -11,7 +11,7 @@ class Object : public Obj<Object> {
   static Object* adopt(lv_obj_t* existing_obj);
   ~Object();
 
-  Object& layout(lv_layout_t layout) {
+  Object& layout(uint32_t layout) {
     lv_obj_set_layout(lv_obj_, layout);
     return *this;
   }

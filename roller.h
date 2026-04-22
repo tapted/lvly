@@ -23,7 +23,7 @@ class Roller : public Obj<Roller> {
     return *this;
   }
 
-  uint32_t selected() const { return lv_roller_get_selected(lv_obj_); }
+  uint32_t get_selected() const { return lv_roller_get_selected(lv_obj_); }
 
   Roller& selected(uint32_t value, lv_anim_enable_t anim = LV_ANIM_OFF) {
     lv_roller_set_selected(lv_obj_, value, anim);

@@ -9,21 +9,31 @@ class Label;
 
 class ArcButton : public Obj<ArcButton> {
  public:
-  // angles: 0 is 3 o'clock, 90 is 6 o'clock, 180 is 9 o'clock.
-  // For a bottom arc, try start_angle=20, end_angle=160
-  ArcButton(ObjBase* parent, int32_t start_angle, int32_t end_angle, int32_t thickness,
-            uint32_t color);
+  ArcButton(ObjBase* parent);
 
   ArcButton& label(const std::string& text);
+  ArcButton& color(uint32_t hex);
+  /**
+   * Sets the start and end angles of the arc button. Note that this is a bit more complicated than
+   * just setting the angles on the lv_arc, because we also need to position the object correctly
+   * so that the arc is centered where we want it. For example, if you want a bottom arc, you would
+   * set the angles to something like 20 and 160, but you would also need to set the position of
+   * the object to be centered at the bottom of where you want the arc to be, which requires some
+   * math based on the radii of the arc.
+   */
+  ArcButton& angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle);
+  ArcButton& radii(int32_t start, int32_t end);
 
-  ArcButton& on_click(Callback::func_t cb) {
-    click_event_token_ = on_event(LV_EVENT_CLICKED, std::move(cb));
-    return *this;
-  }
+  ArcButton& on_click(Callback::func_t cb);
 
  private:
-  ui::Label* label_ = nullptr;
   SingleEventToken click_event_token_{this};
+
+  // State required for label centering
+  lv_value_precise_t start_angle_ = 0;
+  lv_value_precise_t end_angle_ = 0;
+  int32_t inner_radius_ = 0;
+  int32_t outer_radius_ = 0;
 };
 
 }  // namespace ui

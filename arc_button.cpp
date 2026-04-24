@@ -32,13 +32,18 @@ ArcButton::ArcButton(ObjBase* parent) : Obj(lv_arc_create(parent->get_lv_obj()))
   lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_80, LV_PART_INDICATOR);
 
   label_container_ = new ui::Object(lv_obj_);
-  label_container_->size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)      // Hug the text tightly
+  label_container_
+      ->size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)  // Hug the text tightly
       .pad_all(0)
       .bg_opa(0)  // Ensure the container has no background
       .border_width(0)
       .scrollable(false)
       .flex_flow(LV_FLEX_FLOW_COLUMN)
       .flex_align(LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+  // Ensure the end-caps are consistent
+  lv_obj_set_style_arc_rounded(lv_obj_, false, LV_PART_MAIN);       // Square bevel ends
+  lv_obj_set_style_arc_rounded(fg_arc_, false, LV_PART_INDICATOR);  // Square button ends
 }
 
 ArcButton& ArcButton::label(const std::string& text) {
@@ -80,16 +85,18 @@ ArcButton& ArcButton::color(uint32_t hex) {
   return *this;
 }
 
-ArcButton& ArcButton::angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle) {
-  start_angle_ = start_angle;
-  end_angle_ = end_angle;
+ArcButton& ArcButton::angles(lv_value_precise_t start, lv_value_precise_t end) {
+  start_angle_ = start;
+  end_angle_ = end;
 
-  // Base Object (Bevel): Extend by 1 degree on both ends to show the radial caps!
-  lv_arc_set_bg_angles(lv_obj_, start_angle - 1, end_angle + 1);
+  // --- THE TRICK ---
+  // We extend the background (bevel) by 2 degrees so it "wraps" around
+  // the ends of the foreground arc.
+  lv_arc_set_bg_angles(lv_obj_, start - 1, end + 1);
 
-  // Foreground Object: Exact angles
-  lv_arc_set_bg_angles(fg_arc_, start_angle, end_angle);
-  lv_arc_set_angles(fg_arc_, start_angle, end_angle);
+  // The foreground stays exactly where the labels and logic expect it
+  lv_arc_set_bg_angles(fg_arc_, start, end);
+  lv_arc_set_angles(fg_arc_, start, end);
 
   // Setup the 0-100% scale for our smooth animation
   lv_arc_set_range(fg_arc_, 0, 100);
@@ -102,18 +109,29 @@ ArcButton& ArcButton::radii(int32_t start, int32_t end) {
   inner_radius_ = start;
   outer_radius_ = end;
 
-  constexpr int32_t bevel_px = 2;
+  int32_t bevel_px = 4;  // Upped to 4px for a more "tactile" look
 
-  // 1. Base Object (Bevel)
-  size(end * 2, end * 2);
+  // 1. Unified Sizing
+  // Both objects share the same bounding box to ensure a shared (0,0) pivot
+  int32_t full_size = (end + bevel_px) * 2;
+  size(full_size, full_size);
+  lv_obj_set_size(fg_arc_, full_size, full_size);
+
+  ESP_LOGI("ArcButton", "Calculated size: %d, offset for label centering: (%d, %d)", full_size,
+           static_cast<int32_t>(std::cos((start + end) / 2.0f * (M_PI / 180.0f)) * ((start + end) / 2.0f)),
+           static_cast<int32_t>(std::sin((start + end) / 2.0f * (M_PI / 180.0f)) * ((start + end) / 2.0f)));
+
   pos(ui::Align::Center, 0, 0);
-  // Bevel thickness = standard thickness + outer bevel + inner bevel
+  lv_obj_align(fg_arc_, LV_ALIGN_CENTER, 0, 0);
+
+  // 2. Base Bevel (The "Well")
+  // We draw the background track slightly thicker than the foreground
   lv_obj_set_style_arc_width(lv_obj_, (end - start) + (bevel_px * 2), LV_PART_MAIN);
 
-  // 2. Foreground Object
-  // Shrink the bounding box by the bevel amount so the outer edge sits inside the bevel
-  lv_obj_set_size(fg_arc_, (end - bevel_px) * 2, (end - bevel_px) * 2);
-  lv_obj_set_style_arc_width(fg_arc_, end - start - 1 /* -1 fudge factor */, LV_PART_INDICATOR);
+  // 3. Foreground Arc (The "Button")
+  // Push the foreground inward by the bevel amount
+  lv_obj_set_style_pad_all(fg_arc_, bevel_px, LV_PART_MAIN);
+  lv_obj_set_style_arc_width(fg_arc_, end - start, LV_PART_INDICATOR);
 
   return *this;
 }

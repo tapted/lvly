@@ -10,8 +10,8 @@
 #include "ui/label.h"
 #include "ui/object.h"
 
-LV_IMAGE_DECLARE(bottom_sector);
-LV_IMAGE_DECLARE(top_arc);
+// LV_IMAGE_DECLARE(bottom_sector);
+// LV_IMAGE_DECLARE(top_arc);
 
 namespace ui {
 
@@ -53,11 +53,11 @@ ArcButton::ArcButton(ObjBase* parent, ArcMask mask)
   switch (mask_) {
       // Apply the grayscale mask as a background image
     case ArcMask::BOTTOM_SECTOR:
-      lv_obj_set_style_bg_image_src(lv_obj_, &bottom_sector, LV_PART_MAIN);
+      // lv_obj_set_style_bg_image_src(lv_obj_, &bottom_sector, LV_PART_MAIN);
       angles(20, 160).radii(50, 175);
       break;
     case ArcMask::TOP_ARC:
-      lv_obj_set_style_bg_image_src(lv_obj_, &top_arc, LV_PART_MAIN);
+      // lv_obj_set_style_bg_image_src(lv_obj_, &top_arc, LV_PART_MAIN);
       angles(200, 340).radii(110, 170);
       break;
     default:

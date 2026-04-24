@@ -8,12 +8,18 @@ namespace ui {
 class Label;
 class Object;
 
+enum class ArcMask {
+  NO_MASK = 0,
+  BOTTOM_SECTOR = 1,
+  TOP_ARC = 2,
+};
+
 class ArcButton : public Obj<ArcButton> {
  public:
-  ArcButton(ObjBase* parent);
+  ArcButton(ObjBase* parent, ArcMask mask = ArcMask::NO_MASK);
 
   ArcButton& label(const std::string& text);
-  ArcButton& color(uint32_t hex);
+  ArcButton& color(uint32_t hex, uint32_t bg_color_hex = 0x000000);
   /**
    * Sets the start and end angles of the arc button. Note that this is a bit more complicated than
    * just setting the angles on the lv_arc, because we also need to position the object correctly
@@ -28,6 +34,8 @@ class ArcButton : public Obj<ArcButton> {
   ArcButton& on_click(Callback::func_t cb);
 
  private:
+  const ArcMask mask_;
+
   SingleEventToken click_event_token_{this};
 
   // State required for label centering

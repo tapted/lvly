@@ -1,9 +1,11 @@
 #include "ui/arc_button.h"
 
+#include <cmath>
 #include <functional>
 #include <ranges>
 #include <string_view>
-#include <cmath>
+
+#include "esp_log.h"
 
 #include "ui/label.h"
 #include "ui/object.h"
@@ -45,18 +47,22 @@ ArcButton& ArcButton::label(const std::string& text) {
   int32_t offset_y = static_cast<int32_t>(std::sin(mid_angle_rad) * mid_radius);
 
   container
-      .size(LV_SIZE_CONTENT, LV_SIZE_CONTENT) // Hug the text tightly
-      .pos(ui::Align::Center, offset_x, offset_y) // Pin to calculated orbit
+      .size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)      // Hug the text tightly
+      .pos(ui::Align::Center, offset_x, offset_y)  // Pin to calculated orbit
       .pad_all(0)
-      .bg_opa(0) // Ensure the container has no background
-      .border_width(1)
+      .bg_opa(0)  // Ensure the container has no background
+      .border_width(0)
       .flex_flow(LV_FLEX_FLOW_COLUMN)
       .flex_align(LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
   for (const auto& line : text | std::views::split('\n')) {
     ui::Label label(&container);
-    label.text(std::string(line.begin(), line.end())).text_color(0xFFFFFF);
+    ESP_LOGI("ArcButton", "Adding label line: %s", std::string(line.begin(), line.end()).c_str());
+    label.text(std::string(line.begin(), line.end())).text_color(0xFFFFFF).release();
   }
+
+  // Detach from ArcButton so it doesn't get deleted when container goes out of scope.
+  container.release();
   return *this;
 }
 
@@ -81,13 +87,15 @@ ArcButton& ArcButton::radii(int32_t start, int32_t end) {
   // 1. The bounding box must be exactly double the outer radius
   size(end * 2, end * 2);
 
-  // 2. Center it perfectly on the parent. 
+  // 2. Center it perfectly on the parent.
   // ADV_HITTEST ensures the invisible corners don't steal clicks.
   pos(ui::Align::Center, 0, 0);
 
   // 3. The thickness is simply the difference
   lv_obj_set_style_arc_width(lv_obj_, end - start, LV_PART_INDICATOR);
-  
+  // Set the invisible hit-box thickness to match!
+  lv_obj_set_style_arc_width(lv_obj_, end - start, LV_PART_MAIN);
+
   return *this;
 }
 

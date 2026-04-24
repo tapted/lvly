@@ -62,6 +62,9 @@ class ObjBase {
   static lv_align_t to_lv_align(Align align) { return static_cast<lv_align_t>(align); }
   static lv_text_align_t to_lv_text_align(Align align);
 
+  /** Safely disconnects the C++ wrapper from the LVGL object */
+  void release_lvgl_ptr();
+
   lv_obj_t* lv_obj_ = nullptr;
 
  private:
@@ -101,6 +104,11 @@ class Obj : public ObjBase {
 
   T* operator->() { return static_cast<T*>(this); }
   const T* operator->() const { return static_cast<const T*>(this); }
+
+  T& release() {
+    release_lvgl_ptr();
+    return static_cast<T&>(*this);
+  }
 
   T& set_state(lv_state_t state, bool enabled = true) {
     if (enabled) {

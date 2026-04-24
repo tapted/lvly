@@ -61,6 +61,14 @@ lv_text_align_t ObjBase::to_lv_text_align(Align align) {
   }
 }
 
+void ObjBase::release_lvgl_ptr() {
+  if (lv_obj_) {
+    lv_obj_remove_event_cb(lv_obj_, delete_event_cb);
+    lv_obj_set_user_data(lv_obj_, nullptr);
+    lv_obj_ = nullptr;
+  }
+}
+
 void ObjBase::delete_event_cb(lv_event_t* e) {
   ObjBase* obj_instance = static_cast<ObjBase*>(lv_event_get_user_data(e));
   if (obj_instance) {

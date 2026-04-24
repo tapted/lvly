@@ -6,6 +6,7 @@
 
 namespace ui {
 class Label;
+class Object;
 
 class ArcButton : public Obj<ArcButton> {
  public:
@@ -34,6 +35,10 @@ class ArcButton : public Obj<ArcButton> {
   lv_value_precise_t end_angle_ = 0;
   int32_t inner_radius_ = 0;
   int32_t outer_radius_ = 0;
+
+  // The overlay arc.
+  ui::Object* label_container_ = nullptr;
+  lv_obj_t* fg_arc_ = nullptr;
 };
 
 }  // namespace ui

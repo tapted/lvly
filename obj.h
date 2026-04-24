@@ -126,7 +126,11 @@ class Obj : public ObjBase {
     }
     return static_cast<T&>(*this);
   }
-  T& scrollable(bool scrollable = true) { return set_flag(LV_OBJ_FLAG_SCROLLABLE, scrollable); }
+  T& scrollable(bool scrollable = true) {
+    // Assume that if an object is scrollable, it should also be clickable to allow for touch
+    // scrolling.
+    return clickable(scrollable).set_flag(LV_OBJ_FLAG_SCROLLABLE, scrollable);
+  }
   T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
   T& clickable(bool clickable = true) { return set_flag(LV_OBJ_FLAG_CLICKABLE, clickable); }
   T& disable(bool disable = true) { return set_state(LV_STATE_DISABLED, disable); }

@@ -6,12 +6,64 @@
 #include <string_view>
 
 #include "esp_log.h"
+#include "lvgl.h"
 
 #include "ui/label.h"
 #include "ui/object.h"
 
 // LV_IMAGE_DECLARE(bottom_sector);
 // LV_IMAGE_DECLARE(top_arc);
+
+struct _lv_hit_test_info_t {
+  const lv_point_t* point;
+  bool res;
+};
+
+static void hit_test_event_cb(lv_event_t* e) {
+  lv_hit_test_info_t* info = lv_event_get_hit_test_info(e);
+  lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
+
+  // 1. Find the absolute center of this specific button
+  lv_area_t coords;
+  lv_obj_get_coords(obj, &coords);
+  lv_coord_t cx = coords.x1 + lv_obj_get_width(obj) / 2;
+  lv_coord_t cy = coords.y1 + lv_obj_get_height(obj) / 2;
+
+  // 2. Calculate distance from center (Radius)
+  int32_t dx = info->point->x - cx;
+  int32_t dy = info->point->y - cy;
+  int32_t r = std::hypot(dx, dy);
+
+  // 3. Strict Radius Check
+  int32_t outer_r = lv_obj_get_width(obj) / 2;
+  int32_t arc_width = lv_obj_get_style_arc_width(obj, LV_PART_MAIN);
+  int32_t inner_r = outer_r - arc_width;
+
+  if (r < inner_r || r > outer_r) {
+    info->res = 0;  // Click missed the ring, ignore!
+    return;
+  }
+
+  // 4. Calculate Angle (0 is 3 o'clock, clockwise)
+  int32_t start_angle = lv_arc_get_bg_angle_start(obj);
+  int32_t end_angle = lv_arc_get_bg_angle_end(obj);
+
+  int32_t click_angle = (int32_t)(atan2(dy, dx) * 180.0 / M_PI);
+  if (click_angle < 0) click_angle += 360;
+
+  // 5. Strict Angle Check (Handling the 360-degree wrap-around)
+  bool in_angle = false;
+  if (start_angle <= end_angle) {
+    in_angle = (click_angle >= start_angle && click_angle <= end_angle);
+  } else {
+    // Handles arcs that cross the 0-degree line (e.g., 300 to 60)
+    in_angle = (click_angle >= start_angle || click_angle <= end_angle);
+  }
+
+  if (!in_angle) {
+    info->res = 0;  // Click missed the sector slice, ignore!
+  }
+}
 
 namespace ui {
 
@@ -47,6 +99,7 @@ ArcButton::ArcButton(ObjBase* parent, ArcMask mask)
       .bg_opa(0)  // Ensure the container has no background
       .border_width(0)
       .scrollable(false)
+      .clickable(false)
       .flex_flow(LV_FLEX_FLOW_COLUMN)
       .flex_align(LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -63,6 +116,8 @@ ArcButton::ArcButton(ObjBase* parent, ArcMask mask)
     default:
       break;
   }
+
+  lv_obj_add_event_cb(lv_obj_, hit_test_event_cb, LV_EVENT_HIT_TEST, this);
 }
 
 ArcButton& ArcButton::label(const std::string& text) {

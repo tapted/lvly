@@ -180,6 +180,11 @@ ArcButton& ArcButton::radii(int32_t start, int32_t end) {
   return *this;
 }
 
+ArcButton& ArcButton::pad_row(lv_coord_t row_gap) {
+  lv_obj_set_style_pad_row(label_container_->get_lv_obj(), row_gap, 0);
+  return *this;
+}
+
 ArcButton& ArcButton::on_click(Callback::func_t cb) {  // 2. Handle the actual button click
   click_event_token_ = on_event(LV_EVENT_CLICKED, [this, cb](lv_event_t* e) {
     // Fire the user's game logic

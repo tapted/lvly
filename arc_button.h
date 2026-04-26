@@ -30,6 +30,7 @@ class ArcButton : public Obj<ArcButton> {
    */
   ArcButton& angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle);
   ArcButton& radii(int32_t start, int32_t end);
+  ArcButton& pad_row(lv_coord_t row_gap);
 
   ArcButton& on_click(Callback::func_t cb);
 

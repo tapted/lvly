@@ -8,8 +8,8 @@
 
 static const char* const TAG = "NeonArcButton";
 
-constexpr float ANGLE_INSET = 1;  // Degrees to shrink from the edges for gaps
-constexpr int RADIUS_SHRINK = 3;  // Pixels to shrink from the outer radius for a tighter core
+constexpr float LINEAR_INSET = 2.0f;  // Pixels to translate along circumference for parallel gaps
+constexpr int RADIUS_SHRINK = 3;      // Pixels to shrink from the outer radius for a tighter core
 
 static void hide_user_data_event_cb(lv_event_t* e) {
   lv_obj_t* overlay = (lv_obj_t*)lv_event_get_user_data(e);
@@ -50,8 +50,12 @@ void NeonArcButton::on_color(uint32_t hex, uint32_t bg_color_hex) {
 }
 
 void NeonArcButton::on_angles(lv_value_precise_t start, lv_value_precise_t end) {
-  // Sync the flash overlay to perfectly match the drawn shape
-  lv_arc_set_bg_angles(flash_overlay_, start + ANGLE_INSET, end - ANGLE_INSET);
+  // Calculate the approximate angular inset for the middle of the button
+  // so the flash overlay correctly fits inside the parallel lines.
+  float mid_r = (inner_radius_ + outer_radius_) / 2.0f;
+  float inset_deg = (mid_r > 0) ? (std::asin(LINEAR_INSET / mid_r) * 180.0f / M_PI) : 0;
+
+  lv_arc_set_bg_angles(flash_overlay_, start + inset_deg, end - inset_deg);
 }
 
 void NeonArcButton::on_radii(int32_t inner_r, int32_t outer_r) {
@@ -75,23 +79,25 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
 
   // --- TUNING CONSTANTS ---
   const int32_t STROKE_W = 2;           // Core thickness
-  const int32_t GLOW_W = 8;             // Glow thickness
-  const lv_opa_t GLOW_OPA = LV_OPA_60;  // Bumped up for a brighter glow
+  const int32_t GLOW_W = 6;             // Glow thickness
+  const lv_opa_t GLOW_OPA = LV_OPA_30;  // Bumped up for a brighter glow
 
-  // 1. Inset the angles to create gaps between adjacent buttons
-  const float start_a = start_angle_ + ANGLE_INSET;
-  const float end_a = end_angle_ - ANGLE_INSET;
+  // Calculate base radians
+  const float rad_s = start_angle_ * M_PI / 180.0f;
+  const float rad_e = end_angle_ * M_PI / 180.0f;
 
-  // Calculate radial line endpoints (LVGL 0 deg = 3 o'clock, +Y is Down)
-  const float start_rad = start_a * M_PI / 180.0f;
-  const float end_rad = end_a * M_PI / 180.0f;
+  // Calculate the Perpendicular Shift Vectors (Moving the lines INWARD)
+  // Rotating the start vector 90deg CCW, and the end vector 90deg CW
+  const float dx_s = -std::sin(rad_s) * LINEAR_INSET;
+  const float dy_s = std::cos(rad_s) * LINEAR_INSET;
 
-  const float start_cos = std::cos(start_rad);
-  const float start_sin = std::sin(start_rad);
-  const float end_cos = std::cos(end_rad);
-  const float end_sin = std::sin(end_rad);
+  const float dx_e = std::sin(rad_e) * LINEAR_INSET;
+  const float dy_e = -std::cos(rad_e) * LINEAR_INSET;
 
   // Make the area inside the outline black.
+  // We use the inner radius to calculate a safe angular inset so it doesn't poke out.
+  float bg_inset_deg = 1; //std::asin(LINEAR_INSET / (inner_radius_)) * 180.0f / M_PI;
+
   lv_draw_arc_dsc_t arc_dsc;
   lv_draw_arc_dsc_init(&arc_dsc);
   arc_dsc.color = lv_color_black();
@@ -99,65 +105,69 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
   arc_dsc.width = outer_radius_ - inner_radius_ - RADIUS_SHRINK - 3;
   arc_dsc.center.x = cx;
   arc_dsc.center.y = cy;
-  arc_dsc.start_angle = start_a + 1;
-  arc_dsc.end_angle = end_a - 1;
+  arc_dsc.start_angle = start_angle_ + bg_inset_deg;
+  arc_dsc.end_angle = end_angle_ - bg_inset_deg;
   lv_draw_arc(&layer, &arc_dsc);
 
   // Helper lambda to stroke the perimeter of the sector
-  auto draw_perimeter = [&](lv_color_t c, int32_t w, lv_opa_t opa, lv_value_precise_t inner_r,
-                            lv_value_precise_t outer_r) {
-    lv_draw_arc_dsc_t arc_dsc;
-    lv_draw_arc_dsc_init(&arc_dsc);
-    arc_dsc.color = c;
-    arc_dsc.width = w;
-    arc_dsc.opa = opa;
-    arc_dsc.center.x = cx;
-    arc_dsc.center.y = cy;
-    arc_dsc.start_angle = start_a;
-    arc_dsc.end_angle = end_a;
+  auto draw_perimeter = [&](lv_color_t c, int32_t w, lv_opa_t opa, float r_in, float r_out) {
+    lv_draw_arc_dsc_t perimeter_dsc;
+    lv_draw_arc_dsc_init(&perimeter_dsc);
+    perimeter_dsc.color = c;
+    perimeter_dsc.width = w;
+    perimeter_dsc.opa = opa;
+    perimeter_dsc.center.x = cx;
+    perimeter_dsc.center.y = cy;
+    perimeter_dsc.rounded = 1;
 
-    // Rounding the stroke ends makes the 4 lines look like a seamlessly bent glass tube
-    // at the corners, rather than overlapping sharp squares!
-    arc_dsc.rounded = 1;
+    // 1. Draw Outer Arc (Dynamic Angle based on Radius)
+    float a_s_out = start_angle_ + (std::asin(LINEAR_INSET / r_out) * 180.0f / M_PI);
+    float a_e_out = end_angle_ - (std::asin(LINEAR_INSET / r_out) * 180.0f / M_PI);
+    perimeter_dsc.radius = r_out;
+    perimeter_dsc.start_angle = a_s_out + 1 /* fudge factor */;
+    perimeter_dsc.end_angle = a_e_out;
+    lv_draw_arc(&layer, &perimeter_dsc);
 
-    // 1. Draw Outer Arc
-    arc_dsc.radius = outer_r;
-    lv_draw_arc(&layer, &arc_dsc);
-
-    // 2. Draw Inner Arc
-    arc_dsc.radius = inner_r;
-    lv_draw_arc(&layer, &arc_dsc);
+    // 2. Draw Inner Arc (Dynamic Angle based on Radius)
+    float a_s_in = start_angle_ + (std::asin(LINEAR_INSET / r_in) * 180.0f / M_PI);
+    float a_e_in = end_angle_ - (std::asin(LINEAR_INSET / r_in) * 180.0f / M_PI);
+    perimeter_dsc.radius = r_in;
+    perimeter_dsc.start_angle = a_s_in + 1 /* fudge factor */;
+    perimeter_dsc.end_angle = a_e_in;
+    lv_draw_arc(&layer, &perimeter_dsc);
 
     lv_draw_line_dsc_t line_dsc;
     lv_draw_line_dsc_init(&line_dsc);
     line_dsc.color = c;
     line_dsc.width = w;
     line_dsc.opa = opa;
-    // line_dsc.round_start = 1;
-    // line_dsc.round_end = 1;
 
-    // 3. Draw Line 1 (Start angle)
-    line_dsc.p1.x = std::round(cx + inner_r * start_cos);
-    line_dsc.p1.y = std::round(cy + inner_r * start_sin);
-    line_dsc.p2.x = std::round(cx + outer_r * start_cos);
-    line_dsc.p2.y = std::round(cy + outer_r * start_sin);
+    // By shifting the lines parallel, their total length from the center projection decreases.
+    // We calculate the exact length of the line where it intersects the inner and outer circles.
+    float len_in = std::sqrt((r_in * r_in) - (LINEAR_INSET * LINEAR_INSET)) - 2;
+    float len_out = std::sqrt((r_out * r_out) - (LINEAR_INSET * LINEAR_INSET)) - 1;
+
+    // 3. Draw Line 1 (Start angle, shifted parallel inward)
+    line_dsc.p1.x = std::round(cx + (len_in * std::cos(rad_s)) + dx_s);
+    line_dsc.p1.y = std::round(cy + (len_in * std::sin(rad_s)) + dy_s);
+    line_dsc.p2.x = std::round(cx + (len_out * std::cos(rad_s)) + dx_s);
+    line_dsc.p2.y = std::round(cy + (len_out * std::sin(rad_s)) + dy_s);
     lv_draw_line(&layer, &line_dsc);
 
-    // 4. Draw Line 2 (End angle)
-    line_dsc.p1.x = std::round(cx + inner_r * end_cos);
-    line_dsc.p1.y = std::round(cy + inner_r * end_sin);
-    line_dsc.p2.x = std::round(cx + outer_r * end_cos);
-    line_dsc.p2.y = std::round(cy + outer_r * end_sin);
+    // 4. Draw Line 2 (End angle, shifted parallel inward)
+    line_dsc.p1.x = std::round(cx + (len_in * std::cos(rad_e)) + dx_e);
+    line_dsc.p1.y = std::round(cy + (len_in * std::sin(rad_e)) + dy_e);
+    line_dsc.p2.x = std::round(cx + (len_out * std::cos(rad_e)) + dx_e);
+    line_dsc.p2.y = std::round(cy + (len_out * std::sin(rad_e)) + dy_e);
     lv_draw_line(&layer, &line_dsc);
   };
 
-  // 1. Draw the "Neon Glow" (Thick, semi-transparent)
-  // Note: The slight alpha-blending overlap at the corners naturally
-  // mimics the "hotspot" of a bent neon tube!
-  draw_perimeter(color_, GLOW_W, LV_OPA_30, inner_radius_ + GLOW_W / 2, outer_radius_ + GLOW_W / 2);
+  // 1. Draw the "Neon Glow"
+  draw_perimeter(color_, GLOW_W, GLOW_OPA, inner_radius_ + GLOW_W / 2.0f,
+                 outer_radius_ + GLOW_W / 2.0f + 2);
 
-  // 2. Draw the "Neon Core" (Thin, opaque, slightly lighter)
-  draw_perimeter(lv_color_lighten(color_, LV_OPA_40), STROKE_W, LV_OPA_COVER, inner_radius_ + 2,
+  // 2. Draw the "Neon Core"
+  draw_perimeter(lv_color_lighten(color_, LV_OPA_40), STROKE_W, LV_OPA_COVER, inner_radius_ + 2.0f,
                  outer_radius_ - RADIUS_SHRINK);
 
   lv_canvas_finish_layer(canvas, &layer);

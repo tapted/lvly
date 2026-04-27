@@ -5,6 +5,7 @@ namespace ui {
 Button::Button(lv_obj_t* parent) : Obj(lv_button_create(parent)) {
   lv_label_ = lv_label_create(lv_obj_);
   lv_obj_add_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_remove_flag(lv_obj_, LV_OBJ_FLAG_PRESS_LOCK);
 
   // Grey "metallic" button style - dunno if I like it.
 #if 0

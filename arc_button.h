@@ -31,6 +31,10 @@ class ArcButton : public Obj<ArcButton> {
   ArcButton& angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle);
   ArcButton& radii(int32_t start, int32_t end);
   ArcButton& pad_row(lv_coord_t row_gap);
+  ArcButton& baseline_offset(int32_t offset) {
+    baseline_offset_ = offset;
+    return *this;
+  }
 
   ArcButton& on_click(Callback::func_t cb);
 
@@ -53,6 +57,7 @@ class ArcButton : public Obj<ArcButton> {
 
   // The overlay arc.
   ui::Object* label_container_ = nullptr;
+  int32_t baseline_offset_ = 0;
 };
 
 class BevelArcButton : public ArcButton {

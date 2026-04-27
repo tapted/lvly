@@ -73,6 +73,7 @@ ArcButton::ArcButton(lv_obj_t* obj) : Obj(obj) {
   lv_obj_remove_style_all(lv_obj_);
   lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_ADV_HITTEST);
+  lv_obj_remove_flag(lv_obj_, LV_OBJ_FLAG_PRESS_LOCK);
   lv_obj_add_event_cb(lv_obj_, hit_test_event_cb, LV_EVENT_HIT_TEST, this);
 }
 
@@ -103,7 +104,7 @@ ArcButton& ArcButton::label(const std::string& text) {
   int32_t offset_x = static_cast<int32_t>(std::cos(mid_angle_rad) * mid_radius);
   int32_t offset_y = static_cast<int32_t>(std::sin(mid_angle_rad) * mid_radius);
 
-  label_container_->pos(ui::Align::Center, offset_x, offset_y);
+  label_container_->pos(ui::Align::Center, offset_x, offset_y + baseline_offset_);
 
   for (const auto& line : text | std::views::split('\n')) {
     ui::Label label(label_container_);

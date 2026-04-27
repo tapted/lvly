@@ -5,6 +5,7 @@
 #include "esp_log.h"
 
 #include "ui/arc_button.h"
+#include "ui/canvas.h"
 
 static const char* const TAG = "NeonArcButton";
 
@@ -42,10 +43,11 @@ NeonArcButton::NeonArcButton(ObjBase* parent) : ArcButton(lv_obj_create(parent->
 }
 
 void NeonArcButton::on_color(uint32_t hex, uint32_t bg_color_hex) {
-  color_ = lv_color_hex(hex);
+  color_hex_ = hex;
+  const lv_color_t color = lv_color_hex(hex);
 
   // Make the flash overlay a bright, semi-transparent white/accent highlight
-  lv_obj_set_style_arc_color(flash_overlay_, lv_color_lighten(color_, LV_OPA_80), LV_PART_MAIN);
+  lv_obj_set_style_arc_color(flash_overlay_, lv_color_lighten(color, LV_OPA_80), LV_PART_MAIN);
   lv_obj_set_style_arc_opa(flash_overlay_, LV_OPA_60, LV_PART_MAIN);
 }
 
@@ -69,13 +71,15 @@ void NeonArcButton::on_radii(int32_t inner_r, int32_t outer_r) {
 // -----------------------------------------------------------------
 // The LVGL 9 Canvas Layer Drawing API
 // -----------------------------------------------------------------
-void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
-                                     lv_coord_t canvas_height) {
-  lv_coord_t cx = canvas_width / 2;
-  lv_coord_t cy = canvas_height / 2;
+void NeonArcButton::render_to_canvas(Canvas* canvas) {
+  if (is_hidden()) {
+    return;
+  }
+  last_render_color_hex_ = color_hex_;
+  lv_coord_t cx = canvas->width() / 2;
+  lv_coord_t cy = canvas->height() / 2;
 
-  lv_layer_t layer;
-  lv_canvas_init_layer(canvas, &layer);
+  Canvas::Layer layer(canvas);
 
   // --- TUNING CONSTANTS ---
   const int32_t STROKE_W = 2;           // Core thickness
@@ -96,7 +100,7 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
 
   // Make the area inside the outline black.
   // We use the inner radius to calculate a safe angular inset so it doesn't poke out.
-  float bg_inset_deg = 1; //std::asin(LINEAR_INSET / (inner_radius_)) * 180.0f / M_PI;
+  float bg_inset_deg = 1;  // std::asin(LINEAR_INSET / (inner_radius_)) * 180.0f / M_PI;
 
   lv_draw_arc_dsc_t arc_dsc;
   lv_draw_arc_dsc_init(&arc_dsc);
@@ -107,7 +111,8 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
   arc_dsc.center.y = cy;
   arc_dsc.start_angle = start_angle_ + bg_inset_deg;
   arc_dsc.end_angle = end_angle_ - bg_inset_deg;
-  lv_draw_arc(&layer, &arc_dsc);
+
+  layer.draw_arc(arc_dsc);
 
   // Helper lambda to stroke the perimeter of the sector
   auto draw_perimeter = [&](lv_color_t c, int32_t w, lv_opa_t opa, float r_in, float r_out) {
@@ -126,7 +131,7 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
     perimeter_dsc.radius = r_out;
     perimeter_dsc.start_angle = a_s_out + 1 /* fudge factor */;
     perimeter_dsc.end_angle = a_e_out;
-    lv_draw_arc(&layer, &perimeter_dsc);
+    layer.draw_arc(perimeter_dsc);
 
     // 2. Draw Inner Arc (Dynamic Angle based on Radius)
     float a_s_in = start_angle_ + (std::asin(LINEAR_INSET / r_in) * 180.0f / M_PI);
@@ -134,7 +139,7 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
     perimeter_dsc.radius = r_in;
     perimeter_dsc.start_angle = a_s_in + 1 /* fudge factor */;
     perimeter_dsc.end_angle = a_e_in;
-    lv_draw_arc(&layer, &perimeter_dsc);
+    layer.draw_arc(perimeter_dsc);
 
     lv_draw_line_dsc_t line_dsc;
     lv_draw_line_dsc_init(&line_dsc);
@@ -152,25 +157,24 @@ void NeonArcButton::render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width,
     line_dsc.p1.y = std::round(cy + (len_in * std::sin(rad_s)) + dy_s);
     line_dsc.p2.x = std::round(cx + (len_out * std::cos(rad_s)) + dx_s);
     line_dsc.p2.y = std::round(cy + (len_out * std::sin(rad_s)) + dy_s);
-    lv_draw_line(&layer, &line_dsc);
+    layer.draw_line(line_dsc);
 
     // 4. Draw Line 2 (End angle, shifted parallel inward)
     line_dsc.p1.x = std::round(cx + (len_in * std::cos(rad_e)) + dx_e);
     line_dsc.p1.y = std::round(cy + (len_in * std::sin(rad_e)) + dy_e);
     line_dsc.p2.x = std::round(cx + (len_out * std::cos(rad_e)) + dx_e);
     line_dsc.p2.y = std::round(cy + (len_out * std::sin(rad_e)) + dy_e);
-    lv_draw_line(&layer, &line_dsc);
+    layer.draw_line(line_dsc);
   };
 
   // 1. Draw the "Neon Glow"
-  draw_perimeter(color_, GLOW_W, GLOW_OPA, inner_radius_ + GLOW_W / 2.0f,
+  const lv_color_t color = lv_color_hex(color_hex_);
+  draw_perimeter(color, GLOW_W, GLOW_OPA, inner_radius_ + GLOW_W / 2.0f,
                  outer_radius_ + GLOW_W / 2.0f + 2);
 
   // 2. Draw the "Neon Core"
-  draw_perimeter(lv_color_lighten(color_, LV_OPA_40), STROKE_W, LV_OPA_COVER, inner_radius_ + 2.0f,
+  draw_perimeter(lv_color_lighten(color, LV_OPA_40), STROKE_W, LV_OPA_COVER, inner_radius_ + 2.0f,
                  outer_radius_ - RADIUS_SHRINK);
-
-  lv_canvas_finish_layer(canvas, &layer);
 }
 
 }  // namespace ui

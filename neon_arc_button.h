@@ -7,13 +7,15 @@
 #include "ui/arc_button.h"
 
 namespace ui {
+class Canvas;
 
 class NeonArcButton : public ArcButton {
  public:
   NeonArcButton(ObjBase* parent);
 
   // The master render function that paints this button onto the shared background
-  void render_to_canvas(lv_obj_t* canvas, lv_coord_t canvas_width, lv_coord_t canvas_height);
+  void render_to_canvas(Canvas* canvas);  
+  bool color_changed() const { return last_render_color_hex_ != color_hex_; }
 
  private:
   void on_color(uint32_t hex, uint32_t bg_color_hex) override;
@@ -21,7 +23,8 @@ class NeonArcButton : public ArcButton {
   void on_radii(int32_t inner_radius, int32_t outer_radius) override;
 
   lv_obj_t* flash_overlay_ = nullptr;
-  lv_color_t color_ = lv_color_hex(0xFFFFFF);
+  uint32_t color_hex_ = 0xFFFFFF;
+  uint32_t last_render_color_hex_ = 0; 
 };
 
 }  // namespace ui

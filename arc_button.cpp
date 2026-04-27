@@ -19,9 +19,13 @@ struct _lv_hit_test_info_t {
   bool res;
 };
 
-static void hit_test_event_cb(lv_event_t* e) {
+namespace ui {
+
+// static
+void ArcButton::hit_test_event_cb(lv_event_t* e) {
   lv_hit_test_info_t* info = lv_event_get_hit_test_info(e);
   lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
+  ArcButton* btn = static_cast<ArcButton*>(lv_event_get_user_data(e));
 
   // 1. Find the absolute center of this specific button
   lv_area_t coords;
@@ -35,9 +39,8 @@ static void hit_test_event_cb(lv_event_t* e) {
   int32_t r = std::hypot(dx, dy);
 
   // 3. Strict Radius Check
-  int32_t outer_r = lv_obj_get_width(obj) / 2;
-  int32_t arc_width = lv_obj_get_style_arc_width(obj, LV_PART_MAIN);
-  int32_t inner_r = outer_r - arc_width;
+  int32_t outer_r = btn->outer_radius_;
+  int32_t inner_r = btn->inner_radius_;
 
   if (r < inner_r || r > outer_r) {
     info->res = 0;  // Click missed the ring, ignore!
@@ -45,8 +48,8 @@ static void hit_test_event_cb(lv_event_t* e) {
   }
 
   // 4. Calculate Angle (0 is 3 o'clock, clockwise)
-  int32_t start_angle = lv_arc_get_bg_angle_start(obj);
-  int32_t end_angle = lv_arc_get_bg_angle_end(obj);
+  int32_t start_angle = btn->start_angle_;
+  int32_t end_angle = btn->end_angle_;
 
   int32_t click_angle = (int32_t)(atan2(dy, dx) * 180.0 / M_PI);
   if (click_angle < 0) click_angle += 360;
@@ -65,33 +68,15 @@ static void hit_test_event_cb(lv_event_t* e) {
   }
 }
 
-namespace ui {
-
-ArcButton::ArcButton(ObjBase* parent, ArcMask mask)
-    : Obj(lv_arc_create(parent->get_lv_obj())), mask_(mask) {
+ArcButton::ArcButton(lv_obj_t* obj) : Obj(obj) {
   // 1. Configure the Base Object (This acts as the Bevel and the Hit-Box)
   lv_obj_remove_style_all(lv_obj_);
   lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_ADV_HITTEST);
+  lv_obj_add_event_cb(lv_obj_, hit_test_event_cb, LV_EVENT_HIT_TEST, this);
+}
 
-  if (mask_ == ArcMask::NO_MASK) {
-    lv_obj_set_style_arc_opa(lv_obj_, LV_OPA_COVER, LV_PART_MAIN);
-  }
-
-  // 2. Configure the Foreground Arc (This acts purely as a visual overlay or mask).
-  fg_arc_ = lv_arc_create(lv_obj_);
-  lv_obj_remove_style_all(fg_arc_);
-  lv_obj_align(fg_arc_, LV_ALIGN_CENTER, 0, 0);
-  lv_obj_remove_flag(fg_arc_, LV_OBJ_FLAG_CLICKABLE);  // Pass touches to the base
-
-  if (mask_ == ArcMask::NO_MASK) {
-    // Make the background track invisible, keep the indicator solid
-    lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_80, LV_PART_INDICATOR);
-  } else {
-    lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_COVER, LV_PART_INDICATOR);
-  }
-
+void ArcButton::build_ui() {
   label_container_ = new ui::Object(lv_obj_);
   label_container_
       ->size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)  // Hug the text tightly
@@ -102,22 +87,6 @@ ArcButton::ArcButton(ObjBase* parent, ArcMask mask)
       .clickable(false)
       .flex_flow(LV_FLEX_FLOW_COLUMN)
       .flex_align(LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-  switch (mask_) {
-      // Apply the grayscale mask as a background image
-    case ArcMask::BOTTOM_SECTOR:
-      // lv_obj_set_style_bg_image_src(lv_obj_, &bottom_sector, LV_PART_MAIN);
-      angles(20, 160).radii(50, 175);
-      break;
-    case ArcMask::TOP_ARC:
-      // lv_obj_set_style_bg_image_src(lv_obj_, &top_arc, LV_PART_MAIN);
-      angles(200, 340).radii(110, 170);
-      break;
-    default:
-      break;
-  }
-
-  lv_obj_add_event_cb(lv_obj_, hit_test_event_cb, LV_EVENT_HIT_TEST, this);
 }
 
 ArcButton& ArcButton::label(const std::string& text) {
@@ -144,14 +113,88 @@ ArcButton& ArcButton::label(const std::string& text) {
 }
 
 ArcButton& ArcButton::color(uint32_t hex, uint32_t bg_color_hex) {
+  on_color(hex, bg_color_hex);
+  return *this;
+}
+
+ArcButton& ArcButton::angles(lv_value_precise_t start, lv_value_precise_t end) {
+  start_angle_ = start;
+  end_angle_ = end;
+  on_angles(start, end);
+  return *this;
+}
+
+ArcButton& ArcButton::radii(int32_t start, int32_t end) {
+  inner_radius_ = start;
+  outer_radius_ = end;
+
+  // The base object matches the exact size of your PNG
+  size(end * 2, end * 2);
+  pos(ui::Align::Center, 0, 0);
+
+  on_radii(start, end);
+  return *this;
+}
+
+ArcButton& ArcButton::pad_row(lv_coord_t row_gap) {
+  lv_obj_set_style_pad_row(label_container_->get_lv_obj(), row_gap, 0);
+  return *this;
+}
+
+ArcButton& ArcButton::on_click(Callback::func_t cb) {  // 2. Handle the actual button click
+  click_event_token_ = on_event(LV_EVENT_CLICKED, [this, cb](lv_event_t* e) {
+    // Fire the user's game logic
+    if (cb) cb(e);
+    on_clicked();
+  });
+  return *this;
+}
+
+BevelArcButton::BevelArcButton(ObjBase* parent, ArcMask mask)
+    : ArcButton(lv_arc_create(parent->get_lv_obj())), mask_(mask) {
+  if (mask_ == ArcMask::NO_MASK) {
+    lv_obj_set_style_arc_opa(lv_obj_, LV_OPA_COVER, LV_PART_MAIN);
+  }
+
+  // 2. Configure the Foreground Arc (This acts purely as a visual overlay or mask).
+  fg_arc_ = lv_arc_create(lv_obj_);
+  lv_obj_remove_style_all(fg_arc_);
+  lv_obj_align(fg_arc_, LV_ALIGN_CENTER, 0, 0);
+  lv_obj_remove_flag(fg_arc_, LV_OBJ_FLAG_CLICKABLE);  // Pass touches to the base
+
+  if (mask_ == ArcMask::NO_MASK) {
+    // Make the background track invisible, keep the indicator solid
+    lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_80, LV_PART_INDICATOR);
+  } else {
+    lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_COVER, LV_PART_INDICATOR);
+  }
+
+  build_ui();
+
+  switch (mask_) {
+      // Apply the grayscale mask as a background image
+    case ArcMask::BOTTOM_SECTOR:
+      // lv_obj_set_style_bg_image_src(lv_obj_, &bottom_sector, LV_PART_MAIN);
+      angles(20, 160).radii(50, 175);
+      break;
+    case ArcMask::TOP_ARC:
+      // lv_obj_set_style_bg_image_src(lv_obj_, &top_arc, LV_PART_MAIN);
+      angles(200, 340).radii(110, 170);
+      break;
+    default:
+      break;
+  }
+}
+
+void BevelArcButton::on_color(uint32_t hex, uint32_t bg_color_hex) {
   if (mask_ != ArcMask::NO_MASK) {
     // Tint the grayscale image background!
     // No complex arc styling required.
     lv_obj_set_style_bg_image_recolor(lv_obj_, lv_color_hex(hex), LV_PART_MAIN);
     lv_obj_set_style_bg_image_recolor_opa(lv_obj_, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_arc_color(fg_arc_, lv_color_hex(bg_color_hex), LV_PART_INDICATOR);
-
-    return *this;
+    return;
   }
 
   lv_color_t target_color = lv_color_hex(hex);
@@ -165,14 +208,9 @@ ArcButton& ArcButton::color(uint32_t hex, uint32_t bg_color_hex) {
 
   // Apply bright color + gradient to the foreground indicator
   lv_obj_set_style_arc_color(fg_arc_, target_color, LV_PART_INDICATOR);
-
-  return *this;
 }
 
-ArcButton& ArcButton::angles(lv_value_precise_t start, lv_value_precise_t end) {
-  start_angle_ = start;
-  end_angle_ = end;
-
+void BevelArcButton::on_angles(lv_value_precise_t start, lv_value_precise_t end) {
   // --- THE TRICK ---
   // We extend the background (bevel) by 2 degrees so it "wraps" around
   // the ends of the foreground arc.
@@ -191,79 +229,52 @@ ArcButton& ArcButton::angles(lv_value_precise_t start, lv_value_precise_t end) {
     // Start with an empty arc for the masked style (acts as an eraser)
     lv_arc_set_value(fg_arc_, 0);
   }
-
-  return *this;
 }
 
-ArcButton& ArcButton::radii(int32_t start, int32_t end) {
-  inner_radius_ = start;
-  outer_radius_ = end;
-
+void BevelArcButton::on_radii(int32_t start, int32_t end) {
   if (mask_ != ArcMask::NO_MASK) {
-    // The base object matches the exact size of your PNG
-    size(end * 2, end * 2);
-    pos(ui::Align::Center, 0, 0);
-
     // The Eraser arc must be slightly thicker than the image's visible ring
     // so it completely covers it without leaving aliased edge artifacts.
     lv_obj_set_size(fg_arc_, end * 2, end * 2);
     lv_obj_set_style_arc_width(fg_arc_, (end - start) + 4, LV_PART_INDICATOR);
 
-    return *this;
+    return;
   }
 
   int32_t bevel_px = 4;  // Upped to 4px for a more "tactile" look
 
   // 1. Unified Sizing
-  // Both objects share the same bounding box to ensure a shared (0,0) pivot
-  int32_t full_size = (end + bevel_px) * 2;
-  size(full_size, full_size);
-  lv_obj_set_size(fg_arc_, full_size, full_size);
-
-  pos(ui::Align::Center, 0, 0);
+  lv_obj_set_size(fg_arc_, end * 2, end * 2);
   lv_obj_align(fg_arc_, LV_ALIGN_CENTER, 0, 0);
 
   // 2. Base Bevel (The "Well")
   // We draw the background track slightly thicker than the foreground
-  lv_obj_set_style_arc_width(lv_obj_, (end - start) + (bevel_px * 2), LV_PART_MAIN);
+  lv_obj_set_style_arc_width(lv_obj_, (end - bevel_px - start) + (bevel_px * 2), LV_PART_MAIN);
 
   // 3. Foreground Arc (The "Button")
   // Push the foreground inward by the bevel amount
   lv_obj_set_style_pad_all(fg_arc_, bevel_px, LV_PART_MAIN);
-  lv_obj_set_style_arc_width(fg_arc_, end - start, LV_PART_INDICATOR);
-
-  return *this;
+  lv_obj_set_style_arc_width(fg_arc_, end - bevel_px - start, LV_PART_INDICATOR);
 }
 
-ArcButton& ArcButton::pad_row(lv_coord_t row_gap) {
-  lv_obj_set_style_pad_row(label_container_->get_lv_obj(), row_gap, 0);
-  return *this;
-}
+void BevelArcButton::on_clicked() {
+  // Smoothly animate the FOREGROUND arc draining into the empty bevel well
+  lv_anim_t a;
+  lv_anim_init(&a);
+  lv_anim_set_var(&a, fg_arc_);  // Target the child arc
+  if (mask_ == ArcMask::NO_MASK) {
+    // For the unmasked style, we animate the indicator value to create a "draining" effect.
+    lv_anim_set_values(&a, 100, 0);
+  } else {
+    // 0 = Eraser hidden (button full), 100 = Eraser full (button hidden)
+    lv_anim_set_values(&a, 0, 100);
+  }
 
-ArcButton& ArcButton::on_click(Callback::func_t cb) {  // 2. Handle the actual button click
-  click_event_token_ = on_event(LV_EVENT_CLICKED, [this, cb](lv_event_t* e) {
-    // Fire the user's game logic
-    if (cb) cb(e);
-
-    // Smoothly animate the FOREGROUND arc draining into the empty bevel well
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a, fg_arc_);  // Target the child arc
-    if (mask_ == ArcMask::NO_MASK) {
-      // For the unmasked style, we animate the indicator value to create a "draining" effect.
-      lv_anim_set_values(&a, 100, 0);
-    } else {
-      // 0 = Eraser hidden (button full), 100 = Eraser full (button hidden)
-      lv_anim_set_values(&a, 0, 100);
-    }
-
-    lv_anim_set_duration(&a, 400);
-    lv_anim_set_exec_cb(
-        &a, [](void* var, int32_t v) { lv_arc_set_value(static_cast<lv_obj_t*>(var), v); });
-    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-    lv_anim_start(&a);
-  });
-  return *this;
+  lv_anim_set_duration(&a, 400);
+  lv_anim_set_exec_cb(
+      &a, [](void* var, int32_t v) { lv_arc_set_value(static_cast<lv_obj_t*>(var), v); });
+  lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+  lv_anim_start(&a);
 }
 
 }  // namespace ui

@@ -16,7 +16,7 @@ enum class ArcMask {
 
 class ArcButton : public Obj<ArcButton> {
  public:
-  ArcButton(ObjBase* parent, ArcMask mask = ArcMask::NO_MASK);
+  static void hit_test_event_cb(lv_event_t* e);
 
   ArcButton& label(const std::string& text);
   ArcButton& color(uint32_t hex, uint32_t bg_color_hex = 0x000000);
@@ -34,8 +34,14 @@ class ArcButton : public Obj<ArcButton> {
 
   ArcButton& on_click(Callback::func_t cb);
 
- private:
-  const ArcMask mask_;
+ protected:
+  ArcButton(lv_obj_t* obj);
+  void build_ui();
+
+  virtual void on_color(uint32_t hex, uint32_t bg_color_hex) {}
+  virtual void on_angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle) {}
+  virtual void on_radii(int32_t inner_radius, int32_t outer_radius) {}
+  virtual void on_clicked() {}
 
   SingleEventToken click_event_token_{this};
 
@@ -47,6 +53,20 @@ class ArcButton : public Obj<ArcButton> {
 
   // The overlay arc.
   ui::Object* label_container_ = nullptr;
+};
+
+class BevelArcButton : public ArcButton {
+ public:
+  BevelArcButton(ObjBase* parent, ArcMask mask = ArcMask::NO_MASK);
+
+ private:
+  void on_color(uint32_t hex, uint32_t bg_color_hex) override;
+  void on_angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle) override;
+  void on_radii(int32_t inner_radius, int32_t outer_radius) override;
+  void on_clicked() override;
+
+  const ArcMask mask_;
+
   lv_obj_t* fg_arc_ = nullptr;
 };
 

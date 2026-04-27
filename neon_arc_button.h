@@ -11,7 +11,8 @@ class Canvas;
 
 class NeonArcButton : public ArcButton {
  public:
-  NeonArcButton(ObjBase* parent);
+  NeonArcButton(lv_obj_t* parent);
+  NeonArcButton(ObjBase* parent) : NeonArcButton(parent->get_lv_obj()) {}
 
   // The master render function that paints this button onto the shared background
   void render_to_canvas(Canvas* canvas);  

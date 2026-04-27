@@ -23,6 +23,7 @@ class Canvas : public Obj<Canvas> {
   explicit Canvas(lv_obj_t* parent);
   explicit Canvas(ObjBase* parent) : Canvas(parent->get_lv_obj()) {}
 
+  lv_obj_t* parent() const { return lv_obj_get_parent(lv_obj_); }
   int32_t width() const { return width_; }
   int32_t height() const { return height_; }
 

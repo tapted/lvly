@@ -24,7 +24,7 @@ static void show_user_data_event_cb(lv_event_t* e) {
 
 namespace ui {
 
-NeonArcButton::NeonArcButton(ObjBase* parent) : ArcButton(lv_obj_create(parent->get_lv_obj())) {
+NeonArcButton::NeonArcButton(lv_obj_t* parent) : ArcButton(lv_obj_create(parent)) {
   build_ui();
 
   // 3. The "Flash" Overlay Arc (Hidden by default)

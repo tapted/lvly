@@ -19,6 +19,7 @@ class ArcButton : public Obj<ArcButton> {
   static void hit_test_event_cb(lv_event_t* e);
 
   ArcButton& label(const std::string& text);
+  ArcButton& label_font(const lv_font_t* font) { label_font_ = font; return *this; }
   ArcButton& color(uint32_t hex, uint32_t bg_color_hex = 0x000000);
   /**
    * Sets the start and end angles of the arc button. Note that this is a bit more complicated than
@@ -58,6 +59,7 @@ class ArcButton : public Obj<ArcButton> {
   // The overlay arc.
   ui::Object* label_container_ = nullptr;
   int32_t baseline_offset_ = 0;
+  const lv_font_t* label_font_ = &lv_font_montserrat_20;
 };
 
 class BevelArcButton : public ArcButton {

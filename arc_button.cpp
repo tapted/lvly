@@ -108,7 +108,7 @@ ArcButton& ArcButton::label(const std::string& text) {
 
   for (const auto& line : text | std::views::split('\n')) {
     ui::Label label(label_container_);
-    label.text_font(&lv_font_montserrat_20);
+    label.text_font(label_font_);
     label.text(std::string(line.begin(), line.end())).text_color(0xFFFFFF).release();
   }
   return *this;
@@ -120,9 +120,10 @@ ArcButton& ArcButton::color(uint32_t hex, uint32_t bg_color_hex) {
 }
 
 ArcButton& ArcButton::angles(lv_value_precise_t start, lv_value_precise_t end) {
-  start_angle_ = start;
-  end_angle_ = end;
-  on_angles(start, end);
+  start_angle_ = (start % 360 + 360) % 360;
+  end_angle_ = (end % 360 + 360) % 360;
+  if (end_angle_ < start_angle_) end_angle_ += 360;
+  on_angles(start_angle_, end_angle_);
   return *this;
 }
 

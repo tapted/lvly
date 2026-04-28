@@ -108,8 +108,8 @@ ArcButton& ArcButton::label(const std::string& text) {
 
   for (const auto& line : text | std::views::split('\n')) {
     ui::Label label(label_container_);
-    label.text_font(label_font_);
-    label.text(std::string(line.begin(), line.end())).text_color(0xFFFFFF).release();
+    label.text_font(label_font_).text_color(lv_color_hex(label_color_));
+    label.text(std::string(line.begin(), line.end())).release();
   }
   return *this;
 }

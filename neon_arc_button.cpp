@@ -169,8 +169,8 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
 
   // 1. Draw the "Neon Glow"
   const lv_color_t color = lv_color_hex(color_hex_);
-  draw_perimeter(color, GLOW_W, GLOW_OPA, inner_radius_ + GLOW_W / 2.0f,
-                 outer_radius_ - GLOW_W / 2.0f);
+  draw_perimeter(color, GLOW_W, GLOW_OPA, inner_radius_ + GLOW_W / 2 + 1,
+                 outer_radius_ - GLOW_W / 2 + 2);
 
   // 2. Draw the "Neon Core"
   draw_perimeter(lv_color_lighten(color, LV_OPA_40), STROKE_W, LV_OPA_COVER, inner_radius_ + 2.0f,

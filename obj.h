@@ -221,6 +221,14 @@ class Obj : public ObjBase {
     lv_obj_set_style_margin_all(lv_obj_, value, selector);
     return static_cast<T&>(*this);
   }
+  T& margin_top(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_margin_top(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
+  T& margin_bottom(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_margin_bottom(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
 
  protected:
   using ObjBase::ObjBase;  // Inherit the base constructor

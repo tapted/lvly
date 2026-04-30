@@ -23,6 +23,8 @@ namespace ui {
 
 // static
 void ArcButton::hit_test_event_cb(lv_event_t* e) {
+  const int32_t RADIUS_SLOP = 10; // Accept touches an extra 10px towards the screen rim.
+
   lv_hit_test_info_t* info = lv_event_get_hit_test_info(e);
   lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
   ArcButton* btn = static_cast<ArcButton*>(lv_event_get_user_data(e));
@@ -42,7 +44,7 @@ void ArcButton::hit_test_event_cb(lv_event_t* e) {
   int32_t outer_r = btn->outer_radius_;
   int32_t inner_r = btn->inner_radius_;
 
-  if (r < inner_r || r > outer_r) {
+  if (r < inner_r || r > (outer_r + RADIUS_SLOP)) {
     info->res = 0;  // Click missed the ring, ignore!
     return;
   }

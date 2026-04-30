@@ -72,7 +72,8 @@ void NeonArcButton::on_radii(int32_t inner_r, int32_t outer_r) {
 // The LVGL 9 Canvas Layer Drawing API
 // -----------------------------------------------------------------
 void NeonArcButton::render_to_canvas(Canvas* canvas) {
-  if (is_hidden()) {
+  // Don't draw for invalid radii -- they can hit segfaults in lvgl drawing code.
+  if (is_hidden() || inner_radius_ >= outer_radius_) {
     return;
   }
   last_render_color_hex_ = color_hex_;

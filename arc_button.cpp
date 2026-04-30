@@ -20,7 +20,7 @@ namespace ui {
 
 // static
 void ArcButton::hit_test_event_cb(lv_event_t* e) {
-  const int32_t RADIUS_SLOP = 10; // Accept touches an extra 10px towards the screen rim.
+  const int32_t RADIUS_SLOP = 10;  // Accept touches an extra 10px towards the screen rim.
 
   lv_hit_test_info_t* info = lv_event_get_hit_test_info(e);
   lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
@@ -53,17 +53,27 @@ void ArcButton::hit_test_event_cb(lv_event_t* e) {
   int32_t click_angle = (int32_t)(atan2(dy, dx) * 180.0 / M_PI);
   if (click_angle < 0) click_angle += 360;
 
-  // 5. Strict Angle Check (Handling the 360-degree wrap-around)
+  // 5. Strict Angle Check (Normalize all angles to 0-359 range)
   bool in_angle = false;
-  if (start_angle <= end_angle) {
-    in_angle = (click_angle >= start_angle && click_angle <= end_angle);
+
+  // Normalize start and end angles to the 0-359 space
+  int32_t norm_start = start_angle % 360;
+  int32_t norm_end = end_angle % 360;
+
+  // Ensure normalized values are positive
+  if (norm_start < 0) norm_start += 360;
+  if (norm_end < 0) norm_end += 360;
+
+  if (norm_start <= norm_end) {
+    // Simple case: Arcs like 45 to 90
+    in_angle = (click_angle >= norm_start && click_angle <= norm_end);
   } else {
-    // Handles arcs that cross the 0-degree line (e.g., 300 to 60)
-    in_angle = (click_angle >= start_angle || click_angle <= end_angle);
+    // Wrap-around case: Arcs like 340 to 20 (which covers the 360/0 line)
+    in_angle = (click_angle >= norm_start || click_angle <= norm_end);
   }
 
   if (!in_angle) {
-    info->res = 0;  // Click missed the sector slice, ignore!
+    info->res = false;  // LVGL hit test uses boolean/res logic
   }
 }
 
@@ -146,8 +156,8 @@ ArcButton& ArcButton::pad_row(lv_coord_t row_gap) {
 ArcButton& ArcButton::on_click(Callback::func_t cb) {  // 2. Handle the actual button click
   click_event_token_ = on_event(LV_EVENT_CLICKED, [this, cb](lv_event_t* e) {
     // Fire the user's game logic
+    on_clicked();  // The callback might delete |this|.
     if (cb) cb(e);
-    on_clicked();
   });
   return *this;
 }

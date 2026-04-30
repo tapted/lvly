@@ -54,7 +54,7 @@ class ArcButton : public Obj<ArcButton> {
   // The overlay arc.
   ui::Object* label_container_ = nullptr;
   int32_t baseline_offset_ = 0;
-  const lv_font_t* label_font_ = &lv_font_montserrat_20;
+  const lv_font_t* label_font_ = &ui_font_inter_20;
   uint32_t label_color_ = 0xFFFFFF;
 };
 

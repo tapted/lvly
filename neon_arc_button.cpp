@@ -55,7 +55,7 @@ void NeonArcButton::on_angles(lv_value_precise_t start, lv_value_precise_t end) 
   // Calculate the approximate angular inset for the middle of the button
   // so the flash overlay correctly fits inside the parallel lines.
   float mid_r = (inner_radius_ + outer_radius_) / 2.0f;
-  float inset_deg = (mid_r > 0) ? (std::asin(LINEAR_INSET / mid_r) * 180.0f / M_PI) : 0;
+  float inset_deg = (mid_r > 0) ? (std::asinf(LINEAR_INSET / mid_r) * 180.0f / M_PI) : 0;
 
   lv_arc_set_bg_angles(flash_overlay_, start + inset_deg, end - inset_deg);
 }
@@ -93,15 +93,15 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
 
   // Calculate the Perpendicular Shift Vectors (Moving the lines INWARD)
   // Rotating the start vector 90deg CCW, and the end vector 90deg CW
-  const float dx_s = -std::sin(rad_s) * LINEAR_INSET;
-  const float dy_s = std::cos(rad_s) * LINEAR_INSET;
+  const float dx_s = -std::sinf(rad_s) * LINEAR_INSET;
+  const float dy_s = std::cosf(rad_s) * LINEAR_INSET;
 
-  const float dx_e = std::sin(rad_e) * LINEAR_INSET;
-  const float dy_e = -std::cos(rad_e) * LINEAR_INSET;
+  const float dx_e = std::sinf(rad_e) * LINEAR_INSET;
+  const float dy_e = -std::cosf(rad_e) * LINEAR_INSET;
 
   // Make the area inside the outline black.
   // We use the inner radius to calculate a safe angular inset so it doesn't poke out.
-  float bg_inset_deg = 1;  // std::asin(LINEAR_INSET / (inner_radius_)) * 180.0f / M_PI;
+  float bg_inset_deg = 1;  // std::asinf(LINEAR_INSET / (inner_radius_)) * 180.0f / M_PI;
 
   lv_draw_arc_dsc_t arc_dsc;
   lv_draw_arc_dsc_init(&arc_dsc);
@@ -127,16 +127,16 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
     perimeter_dsc.rounded = 1;
 
     // 1. Draw Outer Arc (Dynamic Angle based on Radius)
-    float a_s_out = start_angle_ + (std::asin(LINEAR_INSET / r_out) * 180.0f / M_PI);
-    float a_e_out = end_angle_ - (std::asin(LINEAR_INSET / r_out) * 180.0f / M_PI);
+    float a_s_out = start_angle_ + (std::asinf(LINEAR_INSET / r_out) * 180.0f / M_PI);
+    float a_e_out = end_angle_ - (std::asinf(LINEAR_INSET / r_out) * 180.0f / M_PI);
     perimeter_dsc.radius = r_out;
     perimeter_dsc.start_angle = a_s_out + 1 /* fudge factor */;
     perimeter_dsc.end_angle = a_e_out;
     layer.draw_arc(perimeter_dsc);
 
     // 2. Draw Inner Arc (Dynamic Angle based on Radius)
-    float a_s_in = start_angle_ + (std::asin(LINEAR_INSET / r_in) * 180.0f / M_PI);
-    float a_e_in = end_angle_ - (std::asin(LINEAR_INSET / r_in) * 180.0f / M_PI);
+    float a_s_in = start_angle_ + (std::asinf(LINEAR_INSET / r_in) * 180.0f / M_PI);
+    float a_e_in = end_angle_ - (std::asinf(LINEAR_INSET / r_in) * 180.0f / M_PI);
     perimeter_dsc.radius = r_in;
     perimeter_dsc.start_angle = a_s_in + 1 /* fudge factor */;
     perimeter_dsc.end_angle = a_e_in;
@@ -154,17 +154,17 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
     float len_out = std::sqrt((r_out * r_out) - (LINEAR_INSET * LINEAR_INSET)) - 1;
 
     // 3. Draw Line 1 (Start angle, shifted parallel inward)
-    line_dsc.p1.x = std::round(cx + (len_in * std::cos(rad_s)) + dx_s);
-    line_dsc.p1.y = std::round(cy + (len_in * std::sin(rad_s)) + dy_s);
-    line_dsc.p2.x = std::round(cx + (len_out * std::cos(rad_s)) + dx_s);
-    line_dsc.p2.y = std::round(cy + (len_out * std::sin(rad_s)) + dy_s);
+    line_dsc.p1.x = std::round(cx + (len_in * std::cosf(rad_s)) + dx_s);
+    line_dsc.p1.y = std::round(cy + (len_in * std::sinf(rad_s)) + dy_s);
+    line_dsc.p2.x = std::round(cx + (len_out * std::cosf(rad_s)) + dx_s);
+    line_dsc.p2.y = std::round(cy + (len_out * std::sinf(rad_s)) + dy_s);
     layer.draw_line(line_dsc);
 
     // 4. Draw Line 2 (End angle, shifted parallel inward)
-    line_dsc.p1.x = std::round(cx + (len_in * std::cos(rad_e)) + dx_e);
-    line_dsc.p1.y = std::round(cy + (len_in * std::sin(rad_e)) + dy_e);
-    line_dsc.p2.x = std::round(cx + (len_out * std::cos(rad_e)) + dx_e);
-    line_dsc.p2.y = std::round(cy + (len_out * std::sin(rad_e)) + dy_e);
+    line_dsc.p1.x = std::round(cx + (len_in * std::cosf(rad_e)) + dx_e);
+    line_dsc.p1.y = std::round(cy + (len_in * std::sinf(rad_e)) + dy_e);
+    line_dsc.p2.x = std::round(cx + (len_out * std::cosf(rad_e)) + dx_e);
+    line_dsc.p2.y = std::round(cy + (len_out * std::sinf(rad_e)) + dy_e);
     layer.draw_line(line_dsc);
   };
 

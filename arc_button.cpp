@@ -110,8 +110,8 @@ ArcButton& ArcButton::label(const std::string& text) {
 
   // LVGL mapping: 0 degrees is right (3 o'clock), 90 degrees is down (6 o'clock).
   // Standard trig handles this mapping flawlessly.
-  int32_t offset_x = static_cast<int32_t>(std::cos(mid_angle_rad) * mid_radius);
-  int32_t offset_y = static_cast<int32_t>(std::sin(mid_angle_rad) * mid_radius);
+  int32_t offset_x = static_cast<int32_t>(std::cosf(mid_angle_rad) * mid_radius);
+  int32_t offset_y = static_cast<int32_t>(std::sinf(mid_angle_rad) * mid_radius);
 
   label_container_->pos(ui::Align::Center, offset_x, offset_y + baseline_offset_);
 

@@ -67,7 +67,7 @@ Spinbox::Spinbox(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
   value(0);  // Initialize formatting
 
   // 5. Auto-Layout Hook: Match buttons to the spinbox's native height
-  on_event(LV_EVENT_SIZE_CHANGED, [this](lv_event_t* e) {
+  on_event(LV_EVENT_SIZE_CHANGED, [this] {
     // Find the rendered height of the spinbox
     lv_coord_t h = lv_obj_get_height(spinbox_obj_);
 
@@ -143,7 +143,7 @@ void Spinbox::update_digit_format(int32_t target_val, uint32_t target_step) {
 }
 
 void Spinbox::sync_button_states() {
-  uint32_t current_step = lv_spinbox_get_step(spinbox_obj_);
+  int32_t current_step = lv_spinbox_get_step(spinbox_obj_);
 
   // If step is 1, we are at the right-most digit (ones place)
   if (current_step <= 1) {

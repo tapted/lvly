@@ -13,6 +13,7 @@ constexpr float LINEAR_INSET = 2.0f;  // Pixels to translate along circumference
 constexpr int RADIUS_SHRINK = 3;      // Pixels to shrink from the outer radius for a tighter core
 
 static void hide_user_data_event_cb(lv_event_t* e) {
+  (void)TAG;
   lv_obj_t* overlay = (lv_obj_t*)lv_event_get_user_data(e);
   lv_obj_add_flag(overlay, LV_OBJ_FLAG_HIDDEN);
 }
@@ -42,7 +43,7 @@ NeonArcButton::NeonArcButton(lv_obj_t* parent) : ArcButton(lv_obj_create(parent)
   lv_obj_add_event_cb(lv_obj_, hide_user_data_event_cb, LV_EVENT_PRESS_LOST, flash_overlay_);
 }
 
-void NeonArcButton::on_color(uint32_t hex, uint32_t bg_color_hex) {
+void NeonArcButton::on_color(uint32_t hex, uint32_t /*bg_color_hex*/) {
   color_hex_ = hex;
   const lv_color_t color = lv_color_hex(hex);
 

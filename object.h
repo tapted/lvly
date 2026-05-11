@@ -7,7 +7,7 @@ namespace ui {
 class Object : public Obj<Object> {
  public:
   Object(lv_obj_t* parent = nullptr);
-  Object(Object* parent);
+  Object(ObjBase* parent);
   static Object* adopt(lv_obj_t* existing_obj);
   ~Object();
 

@@ -122,6 +122,7 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
   arc_dsc.center.y = cy;
   arc_dsc.start_angle = start_angle_ + bg_inset_deg;
   arc_dsc.end_angle = end_angle_ - bg_inset_deg;
+  arc_dsc.opa = LV_OPA_COVER;
 
   layer.draw_arc(arc_dsc);
 

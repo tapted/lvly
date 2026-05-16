@@ -53,20 +53,29 @@ void NeonArcButton::on_color(uint32_t hex, uint32_t /*bg_color_hex*/) {
 }
 
 void NeonArcButton::on_angles(lv_value_precise_t start, lv_value_precise_t end) {
-  // Calculate the approximate angular inset for the middle of the button
-  // so the flash overlay correctly fits inside the parallel lines.
-  float mid_r = (inner_radius_ + outer_radius_) / 2.0f;
-  float inset_deg = (mid_r > 0) ? (std::asinf(LINEAR_INSET / mid_r) * 180.0f / M_PI) : 0;
+  // Calculate the angular inset based on the INNER radius, not the middle.
+  // Because the canvas draws parallel shifted lines, the angular inset is
+  // LARGEST at the inner radius. By restricting the LVGL arc to this tightest 
+  // constraint, we guarantee it never pokes outside the bounds near the center.
+  float inset_deg = 0;
+  if (inner_radius_ > 0) {
+    inset_deg = (std::asinf(LINEAR_INSET / (float)inner_radius_) * 180.0f / M_PI);
+    // inset_deg += 1.0f; // Match the +1 fudge factor from your canvas render
+  }
 
-  lv_arc_set_bg_angles(flash_overlay_, start + inset_deg, end - inset_deg);
+  lv_arc_set_bg_angles(flash_overlay_, start + inset_deg - 1, end - inset_deg + 1);
 }
 
 void NeonArcButton::on_radii(int32_t inner_r, int32_t outer_r) {
   // Sync size and positioning
   lv_obj_set_size(flash_overlay_, outer_r * 2 - RADIUS_SHRINK * 2, outer_r * 2 - RADIUS_SHRINK * 2);
 
-  // Calculate arc stroke width based on inner/outer radii`
+  // Calculate arc stroke width based on inner/outer radii
   lv_obj_set_style_arc_width(flash_overlay_, outer_r - inner_r - RADIUS_SHRINK, LV_PART_MAIN);
+
+  // Re-calculate angles! If the builder pattern called angles()
+  // before radii(), inner_radius_ was 0 and the inset was never applied.
+  on_angles(start_angle_, end_angle_);
 }
 
 // -----------------------------------------------------------------

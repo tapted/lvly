@@ -17,6 +17,10 @@ class Label : public Obj<Label> {
     lv_label_set_text(lv_obj_, text.c_str());
     return *this;
   }
+  Label& text_static(const char* text) {
+    lv_label_set_text_static(lv_obj_, text);
+    return *this;
+  }
 };
 
 }  // namespace ui

@@ -1,6 +1,16 @@
 #include "ui/canvas.h"
 
+#include "base/psram_allocator.h"
+
 #include <cstring>
+
+
+static void free_canvas_buffer(lv_event_t* e) {
+  uint8_t* canvas_buffer = static_cast<uint8_t*>(lv_event_get_user_data(e));
+  if (canvas_buffer) {
+    heap_caps_free(canvas_buffer);
+  }
+}
 
 namespace ui {
 
@@ -8,25 +18,34 @@ Canvas::Canvas(lv_obj_t* parent) : Obj(lv_canvas_create(parent)) {
 }
 
 void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
+  if (canvas_buffer_) {
+    lv_obj_remove_event_cb(lv_obj_, free_canvas_buffer);
+    heap_caps_free(canvas_buffer_);
+    canvas_buffer_ = nullptr;
+  }
   width_ = width;
   height_ = height;
   mode_ = mode;
+  lv_color_format_t color_format;
   if (mode_ == TRANSPARENT) {
-    canvas_buffer_.resize(width * height * 3);  // 360 x 360 x 3 bytes (RGB565A8) = ~324KB
-    lv_canvas_set_buffer(lv_obj_, canvas_buffer_.data(), width, height, LV_COLOR_FORMAT_RGB565A8);
+    buffer_size_ = width * height * 3;  // RGB565A8 format uses 3 bytes per pixel
+    color_format = LV_COLOR_FORMAT_RGB565A8;
   } else if (mode_ == GRAYSCALE) {
-    canvas_buffer_.resize(width * height);  // 360 x 360 x 1 byte (L8) = ~129KB
-    lv_canvas_set_buffer(lv_obj_, canvas_buffer_.data(), width, height, LV_COLOR_FORMAT_L8);
+    buffer_size_ = width * height;  // 360 x 360 x 1 byte (L8) = ~129KB
+    color_format = LV_COLOR_FORMAT_L8;
   } else {                                      // NORMAL
-    canvas_buffer_.resize(width * height * 2);  // 360 x 360 x 2 bytes (RGB565) = ~253KB
-    lv_canvas_set_buffer(lv_obj_, canvas_buffer_.data(), width, height, LV_COLOR_FORMAT_RGB565);
+    buffer_size_ = width * height * 2;  // 360 x 360 x 2 bytes (RGB565) = ~253KB
+    color_format = LV_COLOR_FORMAT_RGB565;
   }
+  canvas_buffer_ = (uint8_t*)heap_caps_malloc(buffer_size_, MALLOC_CAP_SPIRAM);
+  lv_canvas_set_buffer(lv_obj_, canvas_buffer_, width, height, color_format);
+  lv_obj_add_event_cb(lv_obj_, free_canvas_buffer, LV_EVENT_DELETE, canvas_buffer_);
 }
 
 void Canvas::clear() {
   if (mode_ == TRANSPARENT || lv_color_eq(fill_color_, lv_color_hex(0x000000))) {
     // Fill with zeroes (0x00 color, 0x00 opacity = completely transparent canvas)
-    std::memset(canvas_buffer_.data(), 0, canvas_buffer_.size());
+    std::memset(canvas_buffer_, 0, buffer_size_);
   } else {
     // Fill with the current fill color
     lv_canvas_fill_bg(lv_obj_, fill_color_, LV_OPA_COVER);
@@ -34,11 +53,10 @@ void Canvas::clear() {
 }
 
 void Canvas::fast_clear(uint8_t rgb565rgb565orl8) {
-  std::memset(canvas_buffer_.data(), rgb565rgb565orl8, canvas_buffer_.size());
+  std::memset(canvas_buffer_, rgb565rgb565orl8, buffer_size_);
 }
 
 void Canvas::fast_draw_hairline_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint8_t color) {
-  uint8_t* buf = canvas_buffer_.data();
   int32_t dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
   int32_t dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
   int32_t err = dx + dy, e2;
@@ -46,7 +64,7 @@ void Canvas::fast_draw_hairline_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y
   while (true) {
     // Only write if within bounds (assuming 360x360 screen)
     if (x0 >= 0 && x0 < width_ && y0 >= 0 && y0 < height_) {
-      buf[y0 * width_ + x0] = color;
+      canvas_buffer_[y0 * width_ + x0] = color;
     }
     if (x0 == x1 && y0 == y1) break;
     e2 = 2 * err;
@@ -63,7 +81,6 @@ void Canvas::fast_draw_hairline_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y
 
 void Canvas::fast_draw_line_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
                                uint8_t color) {
-  uint8_t* buf = canvas_buffer_.data();
   int32_t dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
   int32_t dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
   int32_t err = dx + dy, e2;
@@ -91,9 +108,9 @@ void Canvas::fast_draw_line_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, i
       if (px >= 0 && px < width_ && py >= 0 && py < height_) {
         // If this is the absolute edge of the line, use the dimmed color
         if (t == t_start || t == t_end - 1) {
-          buf[(py * width_) + px] = edge_color;
+          canvas_buffer_[(py * width_) + px] = edge_color;
         } else {
-          buf[(py * width_) + px] = color;
+          canvas_buffer_[(py * width_) + px] = color;
         }
       }
     }

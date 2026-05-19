@@ -1,6 +1,5 @@
 #pragma once
 
-#include "base/psram_allocator.h"
 #include "lvgl_wrapper.h"
 #include "obj.h"
 
@@ -51,7 +50,9 @@ class Canvas : public Obj<Canvas> {
   ~Canvas() override = default;
 
  private:
-  std::vector<uint8_t, PSRAMAllocator<uint8_t>> canvas_buffer_;
+  size_t buffer_size_ = 0;
+  uint8_t* canvas_buffer_ = nullptr;
+
   lv_color_t fill_color_ = lv_color_hex(0x000000);
   int32_t width_ = 0;
   int32_t height_ = 0;

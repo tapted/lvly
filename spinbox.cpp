@@ -1,5 +1,7 @@
 #include "ui/spinbox.h"
 
+#include <cmath>
+
 #include "ui/button.h"
 
 namespace ui {
@@ -10,7 +12,7 @@ Spinbox::Spinbox(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
   lv_obj_set_layout(lv_obj_, LV_LAYOUT_FLEX);
   lv_obj_set_flex_flow(lv_obj_, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(lv_obj_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  
+
   // The container natively wraps its own height, and separates buttons slightly
   lv_obj_set_height(lv_obj_, LV_SIZE_CONTENT);
   lv_obj_set_style_pad_column(lv_obj_, 4, 0);

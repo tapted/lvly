@@ -1,9 +1,9 @@
 #include "ui/canvas.h"
 
-#include "base/psram_allocator.h"
-
+#include <cmath>
 #include <cstring>
 
+#include "base/psram_allocator.h"
 
 static void free_canvas_buffer(lv_event_t* e) {
   uint8_t* canvas_buffer = static_cast<uint8_t*>(lv_event_get_user_data(e));
@@ -33,7 +33,7 @@ void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
   } else if (mode_ == GRAYSCALE) {
     buffer_size_ = width * height;  // 360 x 360 x 1 byte (L8) = ~129KB
     color_format = LV_COLOR_FORMAT_L8;
-  } else {                                      // NORMAL
+  } else {                              // NORMAL
     buffer_size_ = width * height * 2;  // 360 x 360 x 2 bytes (RGB565) = ~253KB
     color_format = LV_COLOR_FORMAT_RGB565;
   }

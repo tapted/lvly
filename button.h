@@ -29,6 +29,13 @@ class Button : public Obj<Button> {
     return *this;
   }
 
+  Button& callback(std::function<Callback::func_t()> get_cb) {
+    return on_click([get_cb](lv_event_t* e) {
+      auto cb = get_cb();
+      if (cb) cb(e);
+    });
+  }
+
  private:
   lv_obj_t* lv_label_ = nullptr;
   SingleEventToken click_event_token_{this};

@@ -47,6 +47,9 @@ class Canvas : public Obj<Canvas> {
   void fast_draw_hairline_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint8_t color);
   void fast_draw_line_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
                          uint8_t color);
+  void fast_draw_hairline_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t color);
+  void fast_draw_line_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
+                         uint16_t color);
   ~Canvas() override = default;
 
  private:

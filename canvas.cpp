@@ -5,12 +5,23 @@
 
 #include "base/psram_allocator.h"
 
+namespace {
+
 static void free_canvas_buffer(lv_event_t* e) {
   uint8_t* canvas_buffer = static_cast<uint8_t*>(lv_event_get_user_data(e));
   if (canvas_buffer) {
     heap_caps_free(canvas_buffer);
   }
 }
+
+// Helper: Dim 16-bit RGB565 color
+inline uint16_t dim_color_16(uint16_t color) {
+  // Mask: R=0xF800, G=0x07E0, B=0x001F
+  // Shift: >> 1 on each channel
+  return ((color & 0xF800) >> 1 & 0xF800) | ((color & 0x07E0) >> 1 & 0x07E0) |
+         ((color & 0x001F) >> 1 & 0x001F);
+}
+}  // namespace
 
 namespace ui {
 
@@ -112,6 +123,67 @@ void Canvas::fast_draw_line_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, i
         } else {
           canvas_buffer_[(py * width_) + px] = color;
         }
+      }
+    }
+
+    if (x0 == x1 && y0 == y1) break;
+    e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
+  }
+}
+
+void Canvas::fast_draw_hairline_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t color) {
+  int32_t dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+  int32_t dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  int32_t err = dx + dy, e2;
+
+  uint16_t* buffer16 = reinterpret_cast<uint16_t*>(canvas_buffer_);
+
+  while (true) {
+    if (x0 >= 0 && x0 < width_ && y0 >= 0 && y0 < height_) {
+      // Ensure buffer is uint16_t*
+      buffer16[y0 * width_ + x0] = color;
+    }
+    if (x0 == x1 && y0 == y1) break;
+    e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
+  }
+}
+
+void Canvas::fast_draw_line_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
+                               uint16_t color) {
+  int32_t dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+  int32_t dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  int32_t err = dx + dy, e2;
+
+  bool is_x_major = dx > -dy;
+  int32_t t_start = -(thickness / 2);
+  int32_t t_end = t_start + thickness;
+
+  uint16_t edge_color = dim_color_16(color);
+  uint16_t* buffer16 = reinterpret_cast<uint16_t*>(canvas_buffer_);
+
+  while (true) {
+    for (int t = t_start; t < t_end; ++t) {
+      int32_t px = x0 + (is_x_major ? 0 : t);
+      int32_t py = y0 + (is_x_major ? t : 0);
+
+      if (px >= 0 && px < width_ && py >= 0 && py < height_) {
+        buffer16[(py * width_) + px] = (t == t_start || t == t_end - 1) ? edge_color : color;
       }
     }
 

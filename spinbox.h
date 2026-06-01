@@ -21,6 +21,10 @@ class Spinbox : public Obj<Spinbox> {
   Spinbox& size(lv_coord_t width, lv_coord_t height = LV_SIZE_CONTENT, lv_coord_t button_size = 0);
 
   Spinbox& hide_arrows(bool hide = true);
+  Spinbox& pad_text(lv_coord_t padding, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_all(spinbox_obj_, padding, selector);
+    return *this;
+  }
 
   Spinbox& value(int32_t val) {
     update_digit_format(val, lv_spinbox_get_step(spinbox_obj_));

@@ -26,6 +26,7 @@ inline uint16_t dim_color_16(uint16_t color) {
 namespace ui {
 
 Canvas::Canvas(lv_obj_t* parent) : Obj(lv_canvas_create(parent)) {
+  // TODO: ensure there is no radius property? Ensure we can fully cover.
 }
 
 void Canvas::init(int32_t width, int32_t height, ColorMode mode) {

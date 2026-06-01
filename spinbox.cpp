@@ -8,7 +8,8 @@ namespace ui {
 
 Spinbox::Spinbox(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
   // 1. Setup the C++ wrapper's root object as a Flexbox Container
-  lv_obj_remove_style_all(lv_obj_);  // Remove default panel styling/padding
+  lv_obj_remove_style_all(lv_obj_);         // Remove default panel styling/padding
+  lv_obj_set_style_pad_all(lv_obj_, 8, 0);  // Padding to ensure the buttons don't clip sides.
   lv_obj_set_layout(lv_obj_, LV_LAYOUT_FLEX);
   lv_obj_set_flex_flow(lv_obj_, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(lv_obj_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);

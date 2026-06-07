@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ranges>
+
 #include "obj.h"
 
 namespace ui {
@@ -27,6 +29,14 @@ class Object : public Obj<Object> {
   Object& pad_row(lv_coord_t row_gap, lv_style_selector_t selector = 0) {
     lv_obj_set_style_pad_row(lv_obj_, row_gap, selector);
     return *this;
+  }
+
+  std::ranges::random_access_range auto get_children() {
+    const lv_obj_t* obj = lv_obj_;
+    uint32_t count = lv_obj_get_child_count(obj);
+
+    return std::views::iota(0u, count) |
+           std::views::transform([obj](uint32_t i) { return lv_obj_get_child(obj, i); });
   }
 
  private:

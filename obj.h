@@ -230,6 +230,11 @@ class Obj : public ObjBase {
     return static_cast<T&>(*this);
   }
 
+  T& remove_style_all() {
+    lv_obj_remove_style_all(this->lv_obj_);
+    return static_cast<T&>(*this);
+  }
+
  protected:
   using ObjBase::ObjBase;  // Inherit the base constructor
 };

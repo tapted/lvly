@@ -7,6 +7,7 @@ constexpr uint32_t KNOB_DEFAULT_COLOR = 0x0A84FF;  // iOS System Blue
 constexpr uint32_t KNOB_ACTIVE_COLOR = 0xFF3B30;   // iOS System Red
 constexpr int32_t UNLOCK_THRESHOLD = 95;           // Percentage required to trigger
 constexpr lv_coord_t CORNER_RADIUS = 12;  // 12px for a rounded rectangle (instead of circle)
+constexpr int32_t MIN_VALUE = 12;
 
 lv_event_code_t get_unlocked_event() {
   static uint32_t ev = lv_event_register_id();
@@ -15,7 +16,8 @@ lv_event_code_t get_unlocked_event() {
 }  // namespace
 SliderButton::SliderButton(lv_obj_t* parent) : Obj(lv_slider_create(parent)) {
   lv_slider_set_range(lv_obj_, 0, 100);
-  lv_slider_set_value(lv_obj_, 0, LV_ANIM_OFF);
+  lv_slider_set_value(lv_obj_, MIN_VALUE, LV_ANIM_OFF);
+  lv_obj_set_style_anim_duration(lv_obj_, 150, LV_PART_MAIN);
 
   lv_label_ = lv_label_create(lv_obj_);
   lv_obj_add_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
@@ -72,7 +74,8 @@ SliderButton::SliderButton(lv_obj_t* parent) : Obj(lv_slider_create(parent)) {
     }
 
     // Reset everything back to the starting state
-    lv_slider_set_value(lv_obj_, 0, LV_ANIM_ON);
+    lv_slider_set_value(lv_obj_, MIN_VALUE, LV_ANIM_ON);
+
     lv_obj_set_style_text_opa(lv_label_, 255, 0);
     lv_obj_set_style_bg_color(lv_obj_, lv_color_hex(KNOB_DEFAULT_COLOR), LV_PART_KNOB);
     lv_obj_set_style_shadow_width(lv_obj_, 0, LV_PART_KNOB);

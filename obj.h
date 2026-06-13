@@ -1,12 +1,9 @@
 #pragma once
 
-#include <functional>
 #include <list>
-#include <optional>
+#include <lvgl.h>
 #include <tuple>
 #include <utility>
-
-#include "lvgl_wrapper.h"
 
 #include "ui/callback.h"
 
@@ -127,8 +124,8 @@ class Obj : public ObjBase {
     return static_cast<T&>(*this);
   }
   T& scrollable(bool scrollable = true) {
-    // Assume that if an object is scrollable, it should also be clickable to allow for touch
-    // scrolling.
+    // Assume that if an object is scrollable, it should also be clickable to
+    // allow for touch scrolling.
     return clickable(scrollable).set_flag(LV_OBJ_FLAG_SCROLLABLE, scrollable);
   }
   T& hidden(bool hidden = true) { return set_flag(LV_OBJ_FLAG_HIDDEN, hidden); }
@@ -170,8 +167,9 @@ class Obj : public ObjBase {
     lv_obj_set_style_bg_color(lv_obj_, lv_color_hex(hex), selector);
     return static_cast<T&>(*this);
   }
-  // Accept opacity as either a 0-255 integer or a 0.0-1.0 float. Takes int because lv_opa_t is
-  // a typedef for uint8_t and will confuse overload resolution.
+  // Accept opacity as either a 0-255 integer or a 0.0-1.0 float. Takes int
+  // because lv_opa_t is a typedef for uint8_t and will confuse overload
+  // resolution.
   T& bg_opa(int opa, lv_style_selector_t selector = 0) {
     lv_obj_set_style_bg_opa(lv_obj_, opa, selector);
     return static_cast<T&>(*this);

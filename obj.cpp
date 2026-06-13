@@ -24,6 +24,7 @@ void ObjBase::show(std::initializer_list<ObjBase*> objects) {
 }
 
 ObjBase::~ObjBase() {
+  event_callbacks_.clear();  // Clear callbacks to remove any LVGL event bindings
   auto lv_obj = lv_obj_;
   lv_obj_ = nullptr;
   if (lv_obj) {
@@ -62,6 +63,7 @@ lv_text_align_t ObjBase::to_lv_text_align(Align align) {
 }
 
 void ObjBase::release_lvgl_ptr() {
+  event_callbacks_.clear();
   if (lv_obj_) {
     lv_obj_remove_event_cb(lv_obj_, delete_event_cb);
     lv_obj_set_user_data(lv_obj_, nullptr);

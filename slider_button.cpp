@@ -8,12 +8,13 @@ constexpr uint32_t KNOB_ACTIVE_COLOR = 0xFF3B30;   // iOS System Red
 constexpr int32_t UNLOCK_THRESHOLD = 95;           // Percentage required to trigger
 constexpr lv_coord_t CORNER_RADIUS = 12;  // 12px for a rounded rectangle (instead of circle)
 constexpr int32_t MIN_VALUE = 12;
+}  // namespace
 
-lv_event_code_t get_unlocked_event() {
+lv_event_code_t SliderButton::get_unlocked_event() {
   static uint32_t ev = lv_event_register_id();
   return static_cast<lv_event_code_t>(ev);
 }
-}  // namespace
+
 SliderButton::SliderButton(lv_obj_t* parent) : Obj(lv_slider_create(parent)) {
   lv_slider_set_range(lv_obj_, 0, 100);
   lv_slider_set_value(lv_obj_, MIN_VALUE, LV_ANIM_OFF);

@@ -28,6 +28,14 @@ class Button : public Obj<Button> {
     click_event_token_ = on_event(LV_EVENT_CLICKED, std::move(cb));
     return *this;
   }
+  
+  template <class Dispatcher>
+  Button& on_click(Dispatcher& dispatcher, std::function<void()> action) {
+    click_event_token_ = on_event(LV_EVENT_CLICKED, [this, &dispatcher, action = std::move(action)] {
+      dispatcher.dispatch(this, action);
+    });
+    return *this;
+  }
 
   Button& callback(std::function<Callback::func_t()> get_cb) {
     return on_click([get_cb](lv_event_t* e) {

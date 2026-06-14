@@ -207,6 +207,7 @@ class Obj : public ObjBase {
     lv_obj_set_style_border_color(lv_obj_, lv_color_hex(hex), selector);
     return static_cast<T&>(*this);
   }
+
   T& pad_all(lv_coord_t value, lv_style_selector_t selector = 0) {
     lv_obj_set_style_pad_all(lv_obj_, value, selector);
     return static_cast<T&>(*this);
@@ -215,6 +216,23 @@ class Obj : public ObjBase {
     lv_obj_set_style_pad_gap(lv_obj_, value, selector);
     return static_cast<T&>(*this);
   }
+  T& pad_bottom(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_bottom(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
+  T& pad_top(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_top(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
+  T& pad_left(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_left(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
+  T& pad_right(lv_coord_t value, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_pad_right(lv_obj_, value, selector);
+    return static_cast<T&>(*this);
+  }
+
   T& margin_all(lv_coord_t value, lv_style_selector_t selector = 0) {
     lv_obj_set_style_margin_all(lv_obj_, value, selector);
     return static_cast<T&>(*this);
@@ -231,6 +249,10 @@ class Obj : public ObjBase {
   T& remove_style_all() {
     lv_obj_remove_style_all(this->lv_obj_);
     return static_cast<T&>(*this);
+  }
+
+  T& container() {
+    return bg_opa(LV_OPA_TRANSP).border_width(0).pad_all(0).scrollable(false);
   }
 
  protected:

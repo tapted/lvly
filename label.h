@@ -1,8 +1,8 @@
 #pragma once
 
+#include <lvgl.h>
 #include <string>
 
-#include "lvgl_wrapper.h"
 #include "obj.h"
 
 namespace ui {

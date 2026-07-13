@@ -2,8 +2,7 @@
 
 #include <cmath>
 #include <cstring>
-
-#include "base/psram_allocator.h"
+#include <esp_heap_caps.h>
 
 namespace {
 

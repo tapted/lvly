@@ -8,7 +8,7 @@ namespace ui {
 
 class DelayedEvent {
  public:
-  DelayedEvent();
+  DelayedEvent() = default;
   ~DelayedEvent();
 
   static void run_once(uint32_t delay_ms, std::function<void()> callback);

@@ -9,7 +9,6 @@ static void delayed_event_timer_cb(lv_timer_t* timer) {
   self->invoke();
 }
 
-DelayedEvent::DelayedEvent() = default;
 DelayedEvent::~DelayedEvent() {
   if (timer_) {
     lv_timer_del(timer_);

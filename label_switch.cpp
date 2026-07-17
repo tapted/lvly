@@ -5,25 +5,39 @@
 namespace ui {
 
 LabelSwitch::LabelSwitch(lv_obj_t* parent) : Object(parent) {
-  // 1. Configure the Root Container as a seamless wrapper
+  // 1. Configure the Root Container
   container()
+      .clickable(true)  // Make the ENTIRE row clickable, not just the switch
       .flex_flow(LV_FLEX_FLOW_ROW)
       .flex_align(LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER)
-      .size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)
-      .pad_gap(10);  // Standard spacing between the label and the switch
+      .pad_gap(10)
+      .pad_all(12);  // Give the container itself some internal breathing room
 
   // 2. Create internal widgets
   label_ = new Label(this);
   label_->text(text_off_).text_color(0xFFFFFF);
+  lv_obj_remove_flag(label_->get_lv_obj(), LV_OBJ_FLAG_CLICKABLE);  // Pass touches through
 
   switch_obj_ = lv_switch_create(lv_obj_);
+  lv_obj_remove_flag(switch_obj_, LV_OBJ_FLAG_CLICKABLE);  // Pass touches through
 
-  // Force the switch to bubble its value-changed events up to the root container
-  // so `on_event` bindings work naturally.
-  lv_obj_add_flag(switch_obj_, LV_OBJ_FLAG_EVENT_BUBBLE);
+  // 3. Dynamic Auto-Sizing
+  // Listen to the container's size to dynamically scale the switch to 50% height
+  on_event(LV_EVENT_SIZE_CHANGED, [this](lv_event_t*) {
+    lv_coord_t container_h = lv_obj_get_height(lv_obj_);
+    if (container_h > 0) {
+      lv_coord_t switch_h = container_h / 2;
+      lv_coord_t switch_w = switch_h * 2;  // Maintain standard 2:1 switch aspect ratio
+      lv_obj_set_size(switch_obj_, switch_w, switch_h);
+    }
+  });
 
-  // 3. Internal hook to keep the label text in sync when toggled
-  on_event(LV_EVENT_VALUE_CHANGED, [this](lv_event_t*) { update_label(); });
+  // 4. Handle Clicks at the Container Level
+  on_event(LV_EVENT_CLICKED, [this](lv_event_t*) {
+    state(!is_on());
+    // Fire the value changed event so any user `on_change` callbacks trigger
+    lv_obj_send_event(lv_obj_, LV_EVENT_VALUE_CHANGED, nullptr);
+  });
 }
 
 LabelSwitch::LabelSwitch(ObjBase* parent) : LabelSwitch(parent->get_lv_obj()) {
@@ -36,7 +50,7 @@ LabelSwitch& LabelSwitch::labels(const std::string& off_text, const std::string&
   return *this;
 }
 
-LabelSwitch& LabelSwitch::state(bool is_on, lv_anim_enable_t anim) {
+LabelSwitch& LabelSwitch::state(bool is_on, lv_anim_enable_t /*anim*/) {
   if (is_on) {
     lv_obj_add_state(switch_obj_, LV_STATE_CHECKED);
   } else {
@@ -51,7 +65,6 @@ bool LabelSwitch::is_on() const {
 }
 
 LabelSwitch& LabelSwitch::on_change(Callback::func_t cb) {
-  // Binds the user's callback alongside our internal text-syncing hook
   change_event_token_ = on_event(LV_EVENT_VALUE_CHANGED, std::move(cb));
   return *this;
 }

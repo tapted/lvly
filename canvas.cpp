@@ -44,7 +44,10 @@ void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
   } else if (mode_ == GRAYSCALE) {
     buffer_size_ = width * height;  // 360 x 360 x 1 byte (L8) = ~129KB
     color_format = LV_COLOR_FORMAT_L8;
-  } else {                              // NORMAL
+  } else if (mode_ == MATCH_DISPLAY_16_BIT) {
+    buffer_size_ = width * height * 2;  // Assuming 2 bytes per pixel for the display format
+    color_format = lv_display_get_color_format(lv_display_get_default());
+  } else {                             // NORMAL
     buffer_size_ = width * height * 2;  // 360 x 360 x 2 bytes (RGB565) = ~253KB
     color_format = LV_COLOR_FORMAT_RGB565;
   }

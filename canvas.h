@@ -8,9 +8,10 @@ namespace ui {
 class Canvas : public Obj<Canvas> {
  public:
   enum ColorMode {
-    NORMAL,       // RGB565
-    TRANSPARENT,  // RGB565A8 (RGB565 color + 8-bit alpha)
-    GRAYSCALE,    // L8
+    NORMAL,               // RGB565
+    TRANSPARENT,          // RGB565A8 (RGB565 color + 8-bit alpha)
+    GRAYSCALE,            // L8
+    MATCH_DISPLAY_16_BIT  // Use the same color format as the display (e.g., RGB565_SWAPPED)
   };
   // rgb565 colors that can be memset.
   static constexpr uint8_t VERY_DARK_CHARCOAL = 0x18;  // A slightly blue-tinted slate charcoal.

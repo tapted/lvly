@@ -1,7 +1,5 @@
 #include "ui/delayed_event.h"
 
-#include "loop.h"
-
 namespace ui {
 
 static void delayed_event_timer_cb(lv_timer_t* timer) {
@@ -11,7 +9,7 @@ static void delayed_event_timer_cb(lv_timer_t* timer) {
 
 DelayedEvent::~DelayedEvent() {
   if (timer_) {
-    lv_timer_del(timer_);
+    lv_timer_delete(timer_);
   }
 }
 

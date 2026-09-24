@@ -37,45 +37,56 @@ enum class Align {
 
 class ObjBase {
  public:
-  using EventToken = std::list<Callback>::iterator;
-
   static void hide(std::initializer_list<ObjBase*> objects);
   static void show(std::initializer_list<ObjBase*> objects);
 
-  virtual ~ObjBase();
+  virtual ~ObjBase() = default;
 
   lv_obj_t* get_lv_obj() { return lv_obj_; }
-
-  EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
-  void remove_event(EventToken token);
 
   void delete_all_children() { lv_obj_clean(lv_obj_); }
   void remove_from_parent() { lv_obj_delete(lv_obj_); }
 
  protected:
   ObjBase() = default;
-  explicit ObjBase(lv_obj_t* obj);
+  explicit ObjBase(lv_obj_t* obj) : lv_obj_(obj) {}
+
+  void release_lvgl_ptr() { lv_obj_ = nullptr; }
 
   static lv_align_t to_lv_align(Align align) { return static_cast<lv_align_t>(align); }
   static lv_text_align_t to_lv_text_align(Align align);
 
+  lv_obj_t* lv_obj_ = nullptr;
+
+  friend class EventObjBase;
+};
+
+class EventObjBase : public ObjBase {
+ public:
+  using EventToken = std::list<Callback>::iterator;
+
+  ~EventObjBase();
+
+  EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
+  void remove_event(EventToken token);
+
+ protected:
+  EventObjBase() = default;
+  explicit EventObjBase(lv_obj_t* obj);
+
   /** Safely disconnects the C++ wrapper from the LVGL object */
   void release_lvgl_ptr();
 
-  lv_obj_t* lv_obj_ = nullptr;
-
  private:
   static void delete_event_cb(lv_event_t* e);
-
- private:
   std::list<Callback> event_callbacks_;
 };
 
 class SingleEventToken {
  public:
-  explicit SingleEventToken(ObjBase* owner) : owner_(owner) {}
+  explicit SingleEventToken(EventObjBase* owner) : owner_(owner) {}
 
-  SingleEventToken& operator=(ObjBase::EventToken token) {
+  SingleEventToken& operator=(EventObjBase::EventToken token) {
     if (set) {
       owner_->remove_event(token_);
     }
@@ -88,13 +99,13 @@ class SingleEventToken {
   SingleEventToken(const SingleEventToken& other) = delete;
   SingleEventToken& operator=(const SingleEventToken& other) = delete;
 
-  ObjBase* owner_;
-  ObjBase::EventToken token_{};
+  EventObjBase* owner_;
+  EventObjBase::EventToken token_{};
   bool set = false;
 };
 
-template <typename T>
-class Obj : public ObjBase {
+template <typename T, typename ObjBaseT = ObjBase>
+class Obj : public ObjBaseT {
  public:
   using Size = std::pair<lv_coord_t, lv_coord_t>;
   using Position = std::tuple<Align, lv_coord_t, lv_coord_t>;
@@ -103,7 +114,7 @@ class Obj : public ObjBase {
   const T* operator->() const { return static_cast<const T*>(this); }
 
   T& release() {
-    release_lvgl_ptr();
+    this->release_lvgl_ptr();
     return static_cast<T&>(*this);
   }
 
@@ -143,7 +154,7 @@ class Obj : public ObjBase {
     return static_cast<T&>(*this);
   }
   T& pos(Align align, lv_coord_t x_offset = 0, lv_coord_t y_offset = 0) {
-    lv_obj_align(lv_obj_, to_lv_align(align), x_offset, y_offset);
+    lv_obj_align(lv_obj_, this->to_lv_align(align), x_offset, y_offset);
     return static_cast<T&>(*this);
   }
   T& center_on_parent() {
@@ -191,7 +202,7 @@ class Obj : public ObjBase {
     return static_cast<T&>(*this);
   }
   T& text_align(Align align = Align::Center, lv_style_selector_t selector = 0) {
-    lv_obj_set_style_text_align(lv_obj_, to_lv_text_align(align), selector);
+    lv_obj_set_style_text_align(lv_obj_, this->to_lv_text_align(align), selector);
     return static_cast<T&>(*this);
   }
 
@@ -251,12 +262,11 @@ class Obj : public ObjBase {
     return static_cast<T&>(*this);
   }
 
-  T& container() {
-    return bg_opa(LV_OPA_TRANSP).border_width(0).pad_all(0).scrollable(false);
-  }
+  T& container() { return bg_opa(LV_OPA_TRANSP).border_width(0).pad_all(0).scrollable(false); }
 
  protected:
-  using ObjBase::ObjBase;  // Inherit the base constructor
+  using ObjBaseT::lv_obj_;
+  using ObjBaseT::ObjBaseT;  // Inherit the base constructor
 };
 
 }  // namespace ui

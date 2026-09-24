@@ -7,7 +7,7 @@
 
 namespace ui {
 
-class Roller : public Obj<Roller> {
+class Roller : public Obj<Roller, EventObjBase> {
  public:
   explicit Roller(lv_obj_t* parent);
   explicit Roller(ObjBase* parent);

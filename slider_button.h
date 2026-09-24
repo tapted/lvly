@@ -8,7 +8,7 @@
 
 namespace ui {
 
-class SliderButton : public Obj<SliderButton> {
+class SliderButton : public Obj<SliderButton, EventObjBase> {
  public:
   explicit SliderButton(lv_obj_t* parent);
   explicit SliderButton(ObjBase* parent);

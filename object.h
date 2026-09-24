@@ -6,7 +6,7 @@
 
 namespace ui {
 
-class Object : public Obj<Object> {
+class Object : public Obj<Object, EventObjBase /* TODO: make this a param*/> {
  public:
   Object(lv_obj_t* parent = nullptr);
   Object(ObjBase* parent);

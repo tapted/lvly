@@ -7,14 +7,13 @@
 #include <vector>
 
 #include "lvgl_wrapper.h"
-
 #include "ui/obj.h"
 
 namespace ui {
 
 enum class TableWrapMode { Standard, ColumnReverseWrap };
 
-class Table : public Obj<Table> {
+class Table : public Obj<Table, EventObjBase> {
  public:
   explicit Table(lv_obj_t* parent);
   explicit Table(ObjBase* parent) : Table(parent->get_lv_obj()) {}

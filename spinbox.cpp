@@ -86,7 +86,7 @@ Spinbox& Spinbox::size(lv_coord_t width, lv_coord_t height, lv_coord_t button_si
   custom_button_size_ = button_size;
 
   // Set the wrapper container's size
-  Obj<Spinbox>::size(width, height);
+  Obj<Spinbox, EventObjBase>::size(width, height);
 
   // Always let the spinbox dictate its own natural font-based height, otherwise it will be
   // off-center.

@@ -8,7 +8,7 @@ namespace ui {
 class Label;
 class Object;
 
-class ArcButton : public Obj<ArcButton> {
+class ArcButton : public Obj<ArcButton, EventObjBase> {
  public:
   static void hit_test_event_cb(lv_event_t* e);
 

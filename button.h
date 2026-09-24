@@ -8,7 +8,7 @@
 
 namespace ui {
 
-class Button : public Obj<Button> {
+class Button : public Obj<Button, EventObjBase> {
  public:
   explicit Button(lv_obj_t* parent);
   explicit Button(ObjBase* parent);

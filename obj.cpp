@@ -2,13 +2,6 @@
 
 namespace ui {
 
-ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {
-  // Bind this C++ instance to the LVGL object
-  lv_obj_set_user_data(lv_obj_, this);
-  // Ensure the C++ wrapper is deleted when the LVGL object is deleted
-  lv_obj_add_event_cb(lv_obj_, delete_event_cb, LV_EVENT_DELETE, this);
-}
-
 // static
 void ObjBase::hide(std::initializer_list<ObjBase*> objects) {
   for (ObjBase* obj : objects) {
@@ -21,26 +14,6 @@ void ObjBase::show(std::initializer_list<ObjBase*> objects) {
   for (ObjBase* obj : objects) {
     if (obj) lv_obj_remove_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
   }
-}
-
-ObjBase::~ObjBase() {
-  event_callbacks_.clear();  // Clear callbacks to remove any LVGL event bindings
-  auto lv_obj = lv_obj_;
-  lv_obj_ = nullptr;
-  if (lv_obj) {
-    lv_obj_remove_event_cb(lv_obj, delete_event_cb);
-    lv_obj_delete(lv_obj);
-  }
-}
-
-ObjBase::EventToken ObjBase::on_event(lv_event_code_t filter, Callback::func_t callback) {
-  event_callbacks_.emplace_back(this, std::move(callback), filter);
-  return std::prev(event_callbacks_.end());
-}
-
-void ObjBase::remove_event(EventToken token) {
-  // Deleting the Callback will automatically remove the LVGL event callback
-  event_callbacks_.erase(token);
 }
 
 lv_text_align_t ObjBase::to_lv_text_align(Align align) {
@@ -62,7 +35,34 @@ lv_text_align_t ObjBase::to_lv_text_align(Align align) {
   }
 }
 
-void ObjBase::release_lvgl_ptr() {
+EventObjBase::EventObjBase(lv_obj_t* obj) : ObjBase(obj) {
+  // Bind this C++ instance to the LVGL object
+  lv_obj_set_user_data(lv_obj_, this);
+  // Ensure the C++ wrapper is deleted when the LVGL object is deleted
+  lv_obj_add_event_cb(lv_obj_, delete_event_cb, LV_EVENT_DELETE, this);
+}
+
+EventObjBase::~EventObjBase() {
+  event_callbacks_.clear();  // Clear callbacks to remove any LVGL event bindings
+  auto lv_obj = lv_obj_;
+  lv_obj_ = nullptr;
+  if (lv_obj) {
+    lv_obj_remove_event_cb(lv_obj, delete_event_cb);
+    lv_obj_delete(lv_obj);
+  }
+}
+
+EventObjBase::EventToken EventObjBase::on_event(lv_event_code_t filter, Callback::func_t callback) {
+  event_callbacks_.emplace_back(this, std::move(callback), filter);
+  return std::prev(event_callbacks_.end());
+}
+
+void EventObjBase::remove_event(EventToken token) {
+  // Deleting the Callback will automatically remove the LVGL event callback
+  event_callbacks_.erase(token);
+}
+
+void EventObjBase::release_lvgl_ptr() {
   event_callbacks_.clear();
   if (lv_obj_) {
     lv_obj_remove_event_cb(lv_obj_, delete_event_cb);
@@ -71,7 +71,7 @@ void ObjBase::release_lvgl_ptr() {
   }
 }
 
-void ObjBase::delete_event_cb(lv_event_t* e) {
+void EventObjBase::delete_event_cb(lv_event_t* e) {
   ObjBase* obj_instance = static_cast<ObjBase*>(lv_event_get_user_data(e));
   if (obj_instance) {
     // Nullify the pointer so the destructor doesn't try to touch it

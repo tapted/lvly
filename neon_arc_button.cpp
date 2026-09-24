@@ -2,8 +2,6 @@
 
 #include <cmath>
 
-#include "esp_log.h"
-
 #include "ui/arc_button.h"
 #include "ui/canvas.h"
 
@@ -55,7 +53,7 @@ void NeonArcButton::on_color(uint32_t hex, uint32_t /*bg_color_hex*/) {
 void NeonArcButton::on_angles(lv_value_precise_t start, lv_value_precise_t end) {
   // Calculate the angular inset based on the INNER radius, not the middle.
   // Because the canvas draws parallel shifted lines, the angular inset is
-  // LARGEST at the inner radius. By restricting the LVGL arc to this tightest 
+  // LARGEST at the inner radius. By restricting the LVGL arc to this tightest
   // constraint, we guarantee it never pokes outside the bounds near the center.
   float inset_deg = 0;
   if (inner_radius_ > 0) {
@@ -93,9 +91,9 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
   Canvas::Layer layer(canvas);
 
   // --- TUNING CONSTANTS ---
-  const int32_t STROKE_W = 2;           // Core thickness
-  const int32_t GLOW_W = 6;             // Glow thickness
-  const lv_opa_t GLOW_OPA = LV_OPA_30;  // Bumped up for a brighter glow
+  constexpr int32_t STROKE_W = 2;           // Core thickness
+  constexpr int32_t GLOW_W = 6;             // Glow thickness
+  constexpr lv_opa_t GLOW_OPA = LV_OPA_30;  // Bumped up for a brighter glow
 
   // Calculate base radians
   const float rad_s = start_angle_ * M_PI / 180.0f;
@@ -181,8 +179,8 @@ void NeonArcButton::render_to_canvas(Canvas* canvas) {
 
   // 1. Draw the "Neon Glow"
   const lv_color_t color = lv_color_hex(color_hex_);
-  draw_perimeter(color, GLOW_W, GLOW_OPA, inner_radius_ + GLOW_W / 2 + 1,
-                 outer_radius_ - GLOW_W / 2 + 2);
+  draw_perimeter(color, GLOW_W, GLOW_OPA, inner_radius_ + float{GLOW_W} / 2 + 1,
+                 outer_radius_ - float{GLOW_W} / 2 + 2);
 
   // 2. Draw the "Neon Core"
   draw_perimeter(lv_color_lighten(color, LV_OPA_40), STROKE_W, LV_OPA_COVER, inner_radius_ + 2.0f,

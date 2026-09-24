@@ -1,6 +1,7 @@
 #pragma once
 
-#include "lvgl_wrapper.h"
+#include <esp_heap_caps.h>
+
 #include "obj.h"
 
 namespace ui {
@@ -40,7 +41,8 @@ class Canvas : public Obj<Canvas> {
     fill_color_ = lv_color_hex(hex);
     return *this;
   }
-  void init(int32_t width, int32_t height, ColorMode mode = NORMAL);
+  void init(int32_t width, int32_t height, ColorMode mode = NORMAL,
+            uint32_t caps = MALLOC_CAP_SPIRAM);
   void clear();
   void fast_clear(uint8_t rgb565rgb565orl8);
 

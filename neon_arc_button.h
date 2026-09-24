@@ -1,9 +1,5 @@
 #pragma once
 
-#include <string>
-
-#include "lvgl.h"
-
 #include "ui/arc_button.h"
 
 namespace ui {
@@ -15,7 +11,7 @@ class NeonArcButton : public ArcButton {
   NeonArcButton(ObjBase* parent) : NeonArcButton(parent->get_lv_obj()) {}
 
   // The master render function that paints this button onto the shared background
-  void render_to_canvas(Canvas* canvas);  
+  void render_to_canvas(Canvas* canvas);
   bool color_changed() const { return last_render_color_hex_ != color_hex_; }
 
  private:
@@ -25,7 +21,7 @@ class NeonArcButton : public ArcButton {
 
   lv_obj_t* flash_overlay_ = nullptr;
   uint32_t color_hex_ = 0xFFFFFF;
-  uint32_t last_render_color_hex_ = 0; 
+  uint32_t last_render_color_hex_ = 0;
 };
 
 }  // namespace ui

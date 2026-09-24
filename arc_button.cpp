@@ -1,12 +1,7 @@
 #include "ui/arc_button.h"
 
 #include <cmath>
-#include <functional>
 #include <ranges>
-#include <string_view>
-
-#include "esp_log.h"
-#include "lvgl.h"
 
 #include "ui/label.h"
 #include "ui/object.h"

@@ -28,7 +28,7 @@ Canvas::Canvas(lv_obj_t* parent) : Obj(lv_canvas_create(parent)) {
   // TODO: ensure there is no radius property? Ensure we can fully cover.
 }
 
-void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
+void Canvas::init(int32_t width, int32_t height, ColorMode mode, uint32_t caps) {
   if (canvas_buffer_) {
     lv_obj_remove_event_cb(lv_obj_, free_canvas_buffer);
     heap_caps_free(canvas_buffer_);
@@ -47,11 +47,11 @@ void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
   } else if (mode_ == MATCH_DISPLAY_16_BIT) {
     buffer_size_ = width * height * 2;  // Assuming 2 bytes per pixel for the display format
     color_format = lv_display_get_color_format(lv_display_get_default());
-  } else {                             // NORMAL
+  } else {                              // NORMAL
     buffer_size_ = width * height * 2;  // 360 x 360 x 2 bytes (RGB565) = ~253KB
     color_format = LV_COLOR_FORMAT_RGB565;
   }
-  canvas_buffer_ = (uint8_t*)heap_caps_malloc(buffer_size_, MALLOC_CAP_SPIRAM);
+  canvas_buffer_ = (uint8_t*)heap_caps_malloc(buffer_size_, caps);
   lv_canvas_set_buffer(lv_obj_, canvas_buffer_, width, height, color_format);
   lv_obj_add_event_cb(lv_obj_, free_canvas_buffer, LV_EVENT_DELETE, canvas_buffer_);
 }

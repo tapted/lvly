@@ -15,7 +15,7 @@ LabelSwitch::LabelSwitch(lv_obj_t* parent) : Object(parent) {
 
   // 2. Create internal widgets
   label_ = new Label(this);
-  label_->text(text_off_).text_color(0xFFFFFF);
+  label_->text_str(text_off_).text_color(0xFFFFFF);
   lv_obj_remove_flag(label_->get_lv_obj(), LV_OBJ_FLAG_CLICKABLE);  // Pass touches through
 
   switch_obj_ = lv_switch_create(lv_obj_);
@@ -81,9 +81,9 @@ LabelSwitch& LabelSwitch::text_font(const lv_font_t* font, lv_style_selector_t s
 
 void LabelSwitch::update_label() {
   if (is_on()) {
-    label_->text(text_on_);
+    label_->text_str(text_on_);
   } else {
-    label_->text(text_off_);
+    label_->text_str(text_off_);
   }
 }
 

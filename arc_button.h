@@ -12,9 +12,16 @@ class ArcButton : public Obj<ArcButton, EventObjBase> {
  public:
   static void hit_test_event_cb(lv_event_t* e);
 
+  ArcButton& label_static(const char* static_text);
   ArcButton& label(const std::string& text);
-  ArcButton& label_font(const lv_font_t* font) { label_font_ = font; return *this; }
-  ArcButton& label_color(uint32_t hex) { label_color_ = hex; return *this; }
+  ArcButton& label_font(const lv_font_t* font) {
+    label_font_ = font;
+    return *this;
+  }
+  ArcButton& label_color(uint32_t hex) {
+    label_color_ = hex;
+    return *this;
+  }
   ArcButton& color(uint32_t hex, uint32_t bg_color_hex = 0x000000);
   /**
    * Sets the start and end angles of the arc button. Note that this is a bit more complicated than
@@ -37,6 +44,7 @@ class ArcButton : public Obj<ArcButton, EventObjBase> {
  protected:
   ArcButton(lv_obj_t* obj);
   void build_ui();
+  void prepare_label_container();
 
   virtual void on_color(uint32_t hex, uint32_t bg_color_hex) {}
   virtual void on_angles(lv_value_precise_t start_angle, lv_value_precise_t end_angle) {}

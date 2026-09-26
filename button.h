@@ -24,7 +24,7 @@ class Button : public Obj<Button, EventObjBase> {
     return *this;
   }
 
-  Button& label(const std::string& text) {
+  Button& label_str(const std::string& text) {
     lv_obj_remove_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(lv_label_, text.c_str());
     lv_obj_center(lv_label_);

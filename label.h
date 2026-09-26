@@ -13,7 +13,7 @@ class Label : public Obj<Label> {
   explicit Label(ObjBase* parent) : Label(parent->get_lv_obj()) {}
   ~Label() override = default;
 
-  Label& text(const std::string& text) {
+  Label& text_str(const std::string& text) {
     lv_label_set_text(lv_obj_, text.c_str());
     return *this;
   }

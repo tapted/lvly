@@ -94,7 +94,7 @@ void ArcButton::build_ui() {
       .flex_align(LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 }
 
-ArcButton& ArcButton::label(const std::string& text) {
+void ArcButton::prepare_label_container() {
   label_container_->delete_all_children();
 
   // --- THE MATH ---
@@ -109,11 +109,22 @@ ArcButton& ArcButton::label(const std::string& text) {
   int32_t offset_y = static_cast<int32_t>(std::sinf(mid_angle_rad) * mid_radius);
 
   label_container_->pos(ui::Align::Center, offset_x, offset_y + baseline_offset_);
+}
 
+ArcButton& ArcButton::label_static(const char* static_text) {
+  prepare_label_container();
+  ui::Label label(label_container_);
+  label.text_font(label_font_).text_color(lv_color_hex(label_color_));
+  label.text_static(static_text).release();
+  return *this;
+}
+
+ArcButton& ArcButton::label(const std::string& text) {
+  prepare_label_container();
   for (const auto& line : text | std::views::split('\n')) {
     ui::Label label(label_container_);
     label.text_font(label_font_).text_color(lv_color_hex(label_color_));
-    label.text(std::string(line.begin(), line.end())).release();
+    label.text_str(std::string(line.begin(), line.end())).release();
   }
   return *this;
 }

@@ -35,21 +35,23 @@ lv_text_align_t ObjBase::to_lv_text_align(Align align) {
   }
 }
 
-EventObjBase::EventObjBase(lv_obj_t* obj) : ObjBase(obj) {
+ObjBase::ObjBase(lv_obj_t* obj) : lv_obj_(obj) {
   // Bind this C++ instance to the LVGL object
   lv_obj_set_user_data(lv_obj_, this);
   // Ensure the C++ wrapper is deleted when the LVGL object is deleted
   lv_obj_add_event_cb(lv_obj_, delete_event_cb, LV_EVENT_DELETE, this);
 }
 
-EventObjBase::~EventObjBase() {
-  event_callbacks_.clear();  // Clear callbacks to remove any LVGL event bindings
+ObjBase::~ObjBase() {
   auto lv_obj = lv_obj_;
   lv_obj_ = nullptr;
   if (lv_obj) {
     lv_obj_remove_event_cb(lv_obj, delete_event_cb);
     lv_obj_delete(lv_obj);
   }
+}
+EventObjBase::~EventObjBase() {
+  event_callbacks_.clear();  // Clear callbacks to remove any LVGL event bindings
 }
 
 EventObjBase::EventToken EventObjBase::on_event(lv_event_code_t filter, Callback::func_t callback) {
@@ -71,7 +73,7 @@ void EventObjBase::release_lvgl_ptr() {
   }
 }
 
-void EventObjBase::delete_event_cb(lv_event_t* e) {
+void ObjBase::delete_event_cb(lv_event_t* e) {
   ObjBase* obj_instance = static_cast<ObjBase*>(lv_event_get_user_data(e));
   if (obj_instance) {
     // Nullify the pointer so the destructor doesn't try to touch it

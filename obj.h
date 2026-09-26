@@ -40,7 +40,7 @@ class ObjBase {
   static void hide(std::initializer_list<ObjBase*> objects);
   static void show(std::initializer_list<ObjBase*> objects);
 
-  virtual ~ObjBase() = default;
+  virtual ~ObjBase();
 
   lv_obj_t* get_lv_obj() { return lv_obj_; }
 
@@ -49,7 +49,7 @@ class ObjBase {
 
  protected:
   ObjBase() = default;
-  explicit ObjBase(lv_obj_t* obj) : lv_obj_(obj) {}
+  explicit ObjBase(lv_obj_t* obj);
 
   void release_lvgl_ptr() { lv_obj_ = nullptr; }
 
@@ -59,26 +59,27 @@ class ObjBase {
   lv_obj_t* lv_obj_ = nullptr;
 
   friend class EventObjBase;
+
+ private:
+  static void delete_event_cb(lv_event_t* e);
 };
 
 class EventObjBase : public ObjBase {
  public:
   using EventToken = std::list<Callback>::iterator;
 
-  ~EventObjBase();
-
   EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
   void remove_event(EventToken token);
 
+  ~EventObjBase();
+
  protected:
-  EventObjBase() = default;
-  explicit EventObjBase(lv_obj_t* obj);
+  using ObjBase::ObjBase;
 
   /** Safely disconnects the C++ wrapper from the LVGL object */
   void release_lvgl_ptr();
 
  private:
-  static void delete_event_cb(lv_event_t* e);
   std::list<Callback> event_callbacks_;
 };
 

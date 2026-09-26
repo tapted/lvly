@@ -17,6 +17,13 @@ class Button : public Obj<Button, EventObjBase> {
 
   ~Button() override;
 
+  Button& label_static(const char* static_text) {
+    lv_obj_remove_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text_static(lv_label_, static_text);
+    lv_obj_center(lv_label_);
+    return *this;
+  }
+
   Button& label(const std::string& text) {
     lv_obj_remove_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(lv_label_, text.c_str());
@@ -28,12 +35,12 @@ class Button : public Obj<Button, EventObjBase> {
     click_event_token_ = on_event(LV_EVENT_CLICKED, std::move(cb));
     return *this;
   }
-  
+
   template <class Dispatcher>
   Button& on_click(Dispatcher& dispatcher, std::function<void()> action) {
-    click_event_token_ = on_event(LV_EVENT_CLICKED, [this, &dispatcher, action = std::move(action)] {
-      dispatcher.dispatch(this, action);
-    });
+    click_event_token_ = on_event(
+        LV_EVENT_CLICKED,
+        [this, &dispatcher, action = std::move(action)] { dispatcher.dispatch(this, action); });
     return *this;
   }
 

@@ -51,7 +51,7 @@ class ObjBase {
   ObjBase() = default;
   explicit ObjBase(lv_obj_t* obj);
 
-  void release_lvgl_ptr() { lv_obj_ = nullptr; }
+  void release_lvgl_ptr();
 
   static lv_align_t to_lv_align(Align align) { return static_cast<lv_align_t>(align); }
   static lv_text_align_t to_lv_text_align(Align align);

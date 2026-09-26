@@ -66,6 +66,10 @@ void EventObjBase::remove_event(EventToken token) {
 
 void EventObjBase::release_lvgl_ptr() {
   event_callbacks_.clear();
+  ObjBase::release_lvgl_ptr();
+}
+
+void ObjBase::release_lvgl_ptr() {
   if (lv_obj_) {
     lv_obj_remove_event_cb(lv_obj_, delete_event_cb);
     lv_obj_set_user_data(lv_obj_, nullptr);

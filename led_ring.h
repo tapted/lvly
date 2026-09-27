@@ -1,15 +1,14 @@
 #pragma once
 
 #include "ui/obj.h"
+#include "ui/object.h"
 
 namespace ui {
 
-class Object;
-
-class LedRing : public Obj<LedRing> {
+class LedRing : public Obj<LedRing, ObjBase> {
  public:
-  LedRing(lv_obj_t* parent);
-  LedRing(Object* parent);
+  void emplace(lv_obj_t* parent);
+  void emplace(Object* parent) { return emplace(parent->get_lv_obj()); }
 
   void set_color(uint32_t hex);
 };

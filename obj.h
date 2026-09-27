@@ -75,6 +75,14 @@ class HeapObjBase : public ObjBase {
   static void delete_event_cb(lv_event_t* e);
 };
 
+class EmplaceObjBase : public ObjBase {
+  public:
+  virtual ~EmplaceObjBase();
+
+ protected:
+  EmplaceObjBase() = default;
+};
+
 class EventObjBase : public HeapObjBase {
  public:
   using EventToken = std::list<Callback>::iterator;

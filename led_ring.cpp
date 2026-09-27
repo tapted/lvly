@@ -2,16 +2,12 @@
 
 #include "screen.h"
 
-#include "ui/object.h"
-
 namespace ui {
 
 constexpr int INSET = 20;
 
-LedRing::LedRing(Object* parent) : LedRing(parent->get_lv_obj()) {
-}
-
-LedRing::LedRing(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
+void LedRing::emplace(lv_obj_t* parent) {
+  set_lv_obj(lv_obj_create(parent));
   size(SCREEN_WIDTH - INSET, SCREEN_HEIGHT - INSET)  // Slightly inset
       .pos(ui::Align::Center, 0, 0)
       .radius(LV_RADIUS_CIRCLE)

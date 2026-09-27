@@ -8,8 +8,8 @@ ConfirmModal::ConfirmModal(const ConfirmModalConfig& config)
     : Obj(lv_obj_create(config.parent ? config.parent : lv_layer_top())) {
   size(LV_PCT(100), LV_PCT(100));
   bg_color(0x000000);
-  lv_obj_set_style_bg_opa(lv_obj_, config.overlay_opacity, 0);
-  lv_obj_set_style_border_width(lv_obj_, 0, 0);
+  lv_obj_set_style_bg_opa(lv_obj(), config.overlay_opacity, 0);
+  lv_obj_set_style_border_width(lv_obj(), 0, 0);
   hidden(true);
 
   message_label_ = new Label(this);

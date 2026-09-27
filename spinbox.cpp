@@ -8,26 +8,26 @@ namespace ui {
 
 Spinbox::Spinbox(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
   // 1. Setup the C++ wrapper's root object as a Flexbox Container
-  lv_obj_remove_style_all(lv_obj_);         // Remove default panel styling/padding
-  lv_obj_set_style_pad_all(lv_obj_, 8, 0);  // Padding to ensure the buttons don't clip sides.
-  lv_obj_set_layout(lv_obj_, LV_LAYOUT_FLEX);
-  lv_obj_set_flex_flow(lv_obj_, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(lv_obj_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_remove_style_all(lv_obj());         // Remove default panel styling/padding
+  lv_obj_set_style_pad_all(lv_obj(), 8, 0);  // Padding to ensure the buttons don't clip sides.
+  lv_obj_set_layout(lv_obj(), LV_LAYOUT_FLEX);
+  lv_obj_set_flex_flow(lv_obj(), LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(lv_obj(), LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
   // The container natively wraps its own height, and separates buttons slightly
-  lv_obj_set_height(lv_obj_, LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_column(lv_obj_, 4, 0);
+  lv_obj_set_height(lv_obj(), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_column(lv_obj(), 4, 0);
 
   // 2. Create the children in visual left-to-right order
-  shift_left_btn_ = new Button(lv_obj_);
-  decrement_btn_ = new Button(lv_obj_);
+  shift_left_btn_ = new Button(lv_obj());
+  decrement_btn_ = new Button(lv_obj());
 
-  spinbox_obj_ = lv_spinbox_create(lv_obj_);
+  spinbox_obj_ = lv_spinbox_create(lv_obj());
   // The spinbox acts as a spring, consuming all available horizontal space
   lv_obj_set_flex_grow(spinbox_obj_, 1);
 
-  increment_btn_ = new Button(lv_obj_);
-  shift_right_btn_ = new Button(lv_obj_);
+  increment_btn_ = new Button(lv_obj());
+  shift_right_btn_ = new Button(lv_obj());
 
   // 3. Configure symbols
   lv_obj_set_style_bg_image_src(shift_left_btn_->get_lv_obj(), LV_SYMBOL_LEFT, 0);
@@ -75,7 +75,7 @@ Spinbox::Spinbox(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
     lv_coord_t h = lv_obj_get_height(spinbox_obj_);
 
     // Fallback if LVGL hasn't calculated the spinbox yet
-    if (h <= 0) h = lv_obj_get_height(lv_obj_);
+    if (h <= 0) h = lv_obj_get_height(lv_obj());
 
     lv_coord_t target_btn_size = (custom_button_size_ > 0) ? custom_button_size_ : h;
     layout_buttons(target_btn_size);

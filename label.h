@@ -14,11 +14,11 @@ class Label : public Obj<Label> {
   ~Label() override = default;
 
   Label& text_str(const std::string& text) {
-    lv_label_set_text(lv_obj_, text.c_str());
+    lv_label_set_text(lv_obj(), text.c_str());
     return *this;
   }
   Label& text_static(const char* text) {
-    lv_label_set_text_static(lv_obj_, text);
+    lv_label_set_text_static(lv_obj(), text);
     return *this;
   }
 };

@@ -19,12 +19,12 @@ LedRing::LedRing(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
       .border_width(4)
       .clickable(false);
 
-  lv_obj_set_style_transform_pivot_x(lv_obj_, (SCREEN_WIDTH - INSET) / 2, 0);
-  lv_obj_set_style_transform_pivot_y(lv_obj_, (SCREEN_HEIGHT - INSET) / 2, 0);
+  lv_obj_set_style_transform_pivot_x(lv_obj(), (SCREEN_WIDTH - INSET) / 2, 0);
+  lv_obj_set_style_transform_pivot_y(lv_obj(), (SCREEN_HEIGHT - INSET) / 2, 0);
 
   // Enable shadow on the main object part
   set_color(0x3D8BFF);  // Initial color, also sets shadow color and visibility
-  lv_obj_set_style_shadow_opa(lv_obj_, LV_OPA_60, 0);
+  lv_obj_set_style_shadow_opa(lv_obj(), LV_OPA_60, 0);
 
   // 2. The Pulse Animation (Breathing Effect) -- eats up too much CPU.
   // lv_anim_t a_pulse;
@@ -58,7 +58,7 @@ LedRing::LedRing(lv_obj_t* parent) : Obj(lv_obj_create(parent)) {
 
 void LedRing::set_color(uint32_t hex) {
   hidden(hex == 0x000000);  // Quick check to skip GPU work when "off"
-  lv_obj_set_style_shadow_color(lv_obj_, lv_color_hex(0x3D8BFF), 0);
+  lv_obj_set_style_shadow_color(lv_obj(), lv_color_hex(0x3D8BFF), 0);
   border_color(hex);
 }
 

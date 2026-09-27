@@ -18,13 +18,13 @@ LabelSwitch::LabelSwitch(lv_obj_t* parent) : Object(parent) {
   label_->text_str(text_off_).text_color(0xFFFFFF);
   lv_obj_remove_flag(label_->get_lv_obj(), LV_OBJ_FLAG_CLICKABLE);  // Pass touches through
 
-  switch_obj_ = lv_switch_create(lv_obj_);
+  switch_obj_ = lv_switch_create(lv_obj());
   lv_obj_remove_flag(switch_obj_, LV_OBJ_FLAG_CLICKABLE);  // Pass touches through
 
   // 3. Dynamic Auto-Sizing
   // Listen to the container's size to dynamically scale the switch to 50% height
   on_event(LV_EVENT_SIZE_CHANGED, [this](lv_event_t*) {
-    lv_coord_t container_h = lv_obj_get_height(lv_obj_);
+    lv_coord_t container_h = lv_obj_get_height(lv_obj());
     if (container_h > 0) {
       lv_coord_t switch_h = container_h / 2;
       lv_coord_t switch_w = switch_h * 2;  // Maintain standard 2:1 switch aspect ratio
@@ -36,7 +36,7 @@ LabelSwitch::LabelSwitch(lv_obj_t* parent) : Object(parent) {
   on_event(LV_EVENT_CLICKED, [this](lv_event_t*) {
     state(!is_on());
     // Fire the value changed event so any user `on_change` callbacks trigger
-    lv_obj_send_event(lv_obj_, LV_EVENT_VALUE_CHANGED, nullptr);
+    lv_obj_send_event(lv_obj(), LV_EVENT_VALUE_CHANGED, nullptr);
   });
 }
 

@@ -57,7 +57,7 @@ class Spinbox : public Obj<Spinbox, EventObjBase> {
   Spinbox& text_font(const lv_font_t* font, lv_style_selector_t selector = 0) {
     lv_obj_set_style_text_font(spinbox_obj_, font, selector);
     // Tell the container to recalculate layout in case the new font is taller
-    lv_obj_send_event(lv_obj_, LV_EVENT_SIZE_CHANGED, NULL);
+    lv_obj_send_event(lv_obj(), LV_EVENT_SIZE_CHANGED, NULL);
     return *this;
   }
 

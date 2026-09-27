@@ -30,7 +30,7 @@ Canvas::Canvas(lv_obj_t* parent) : Obj(lv_canvas_create(parent)) {
 
 void Canvas::init(int32_t width, int32_t height, ColorMode mode, uint32_t caps) {
   if (canvas_buffer_) {
-    lv_obj_remove_event_cb(lv_obj_, free_canvas_buffer);
+    lv_obj_remove_event_cb(lv_obj(), free_canvas_buffer);
     heap_caps_free(canvas_buffer_);
     canvas_buffer_ = nullptr;
   }
@@ -52,8 +52,8 @@ void Canvas::init(int32_t width, int32_t height, ColorMode mode, uint32_t caps) 
     color_format = LV_COLOR_FORMAT_RGB565;
   }
   canvas_buffer_ = (uint8_t*)heap_caps_malloc(buffer_size_, caps);
-  lv_canvas_set_buffer(lv_obj_, canvas_buffer_, width, height, color_format);
-  lv_obj_add_event_cb(lv_obj_, free_canvas_buffer, LV_EVENT_DELETE, canvas_buffer_);
+  lv_canvas_set_buffer(lv_obj(), canvas_buffer_, width, height, color_format);
+  lv_obj_add_event_cb(lv_obj(), free_canvas_buffer, LV_EVENT_DELETE, canvas_buffer_);
 }
 
 void Canvas::clear() {
@@ -62,7 +62,7 @@ void Canvas::clear() {
     std::memset(canvas_buffer_, 0, buffer_size_);
   } else {
     // Fill with the current fill color
-    lv_canvas_fill_bg(lv_obj_, fill_color_, LV_OPA_COVER);
+    lv_canvas_fill_bg(lv_obj(), fill_color_, LV_OPA_COVER);
   }
 }
 

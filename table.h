@@ -32,7 +32,7 @@ class Table : public Obj<Table, EventObjBase> {
     }
     col_widths_[col_id] = width;
 
-    lv_table_set_col_width(lv_obj_, col_id, width);
+    lv_table_set_col_width(lv_obj(), col_id, width);
     return *this;
   }
   Table& col_widths(std::initializer_list<lv_coord_t> widths) {
@@ -40,16 +40,16 @@ class Table : public Obj<Table, EventObjBase> {
 
     uint16_t col = 0;
     for (auto width : col_widths_) {
-      lv_table_set_col_width(lv_obj_, col++, width);
+      lv_table_set_col_width(lv_obj(), col++, width);
     }
     return *this;
   }
 
   Table& cell_padding(lv_coord_t vertical, lv_coord_t horizontal) {
-    lv_obj_set_style_pad_top(lv_obj_, vertical, LV_PART_ITEMS);
-    lv_obj_set_style_pad_bottom(lv_obj_, vertical, LV_PART_ITEMS);
-    lv_obj_set_style_pad_left(lv_obj_, horizontal, LV_PART_ITEMS);
-    lv_obj_set_style_pad_right(lv_obj_, horizontal, LV_PART_ITEMS);
+    lv_obj_set_style_pad_top(lv_obj(), vertical, LV_PART_ITEMS);
+    lv_obj_set_style_pad_bottom(lv_obj(), vertical, LV_PART_ITEMS);
+    lv_obj_set_style_pad_left(lv_obj(), horizontal, LV_PART_ITEMS);
+    lv_obj_set_style_pad_right(lv_obj(), horizontal, LV_PART_ITEMS);
     return *this;
   }
 

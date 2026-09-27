@@ -74,15 +74,15 @@ void ArcButton::hit_test_event_cb(lv_event_t* e) {
 
 ArcButton::ArcButton(lv_obj_t* obj) : Obj(obj) {
   // 1. Configure the Base Object (This acts as the Bevel and the Hit-Box)
-  lv_obj_remove_style_all(lv_obj_);
-  lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(lv_obj_, LV_OBJ_FLAG_ADV_HITTEST);
-  lv_obj_remove_flag(lv_obj_, LV_OBJ_FLAG_PRESS_LOCK);
-  lv_obj_add_event_cb(lv_obj_, hit_test_event_cb, LV_EVENT_HIT_TEST, this);
+  lv_obj_remove_style_all(lv_obj());
+  lv_obj_add_flag(lv_obj(), LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(lv_obj(), LV_OBJ_FLAG_ADV_HITTEST);
+  lv_obj_remove_flag(lv_obj(), LV_OBJ_FLAG_PRESS_LOCK);
+  lv_obj_add_event_cb(lv_obj(), hit_test_event_cb, LV_EVENT_HIT_TEST, this);
 }
 
 void ArcButton::build_ui() {
-  label_container_ = new ui::Object(lv_obj_);
+  label_container_ = new ui::Object(lv_obj());
   label_container_
       ->size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)  // Hug the text tightly
       .pad_all(0)

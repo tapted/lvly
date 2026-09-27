@@ -14,19 +14,19 @@ class Roller : public Obj<Roller, EventObjBase> {
   ~Roller() override = default;
 
   Roller& options(const std::string& values, lv_roller_mode_t mode = LV_ROLLER_MODE_NORMAL) {
-    lv_roller_set_options(lv_obj_, values.c_str(), mode);
+    lv_roller_set_options(lv_obj(), values.c_str(), mode);
     return *this;
   }
 
   Roller& visible_row_count(uint32_t row_count) {
-    lv_roller_set_visible_row_count(lv_obj_, row_count);
+    lv_roller_set_visible_row_count(lv_obj(), row_count);
     return *this;
   }
 
-  uint32_t get_selected() const { return lv_roller_get_selected(lv_obj_); }
+  uint32_t get_selected() const { return lv_roller_get_selected(lv_obj()); }
 
   Roller& selected(uint32_t value, lv_anim_enable_t anim = LV_ANIM_OFF) {
-    lv_roller_set_selected(lv_obj_, value, anim);
+    lv_roller_set_selected(lv_obj(), value, anim);
     return *this;
   }
 };

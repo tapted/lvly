@@ -27,7 +27,7 @@ NeonArcButton::NeonArcButton(lv_obj_t* parent) : ArcButton(lv_obj_create(parent)
   build_ui();
 
   // 3. The "Flash" Overlay Arc (Hidden by default)
-  flash_overlay_ = lv_arc_create(lv_obj_);
+  flash_overlay_ = lv_arc_create(lv_obj());
   lv_obj_remove_style_all(flash_overlay_);
   lv_obj_remove_flag(flash_overlay_, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_flag(flash_overlay_, LV_OBJ_FLAG_HIDDEN);  // Invisible until clicked!
@@ -36,9 +36,9 @@ NeonArcButton::NeonArcButton(lv_obj_t* parent) : ArcButton(lv_obj_create(parent)
   lv_obj_set_style_arc_rounded(flash_overlay_, 0, LV_PART_MAIN);  // do I need this?
 
   // 4. Hook up the Flash Events
-  lv_obj_add_event_cb(lv_obj_, show_user_data_event_cb, LV_EVENT_PRESSED, flash_overlay_);
-  lv_obj_add_event_cb(lv_obj_, hide_user_data_event_cb, LV_EVENT_RELEASED, flash_overlay_);
-  lv_obj_add_event_cb(lv_obj_, hide_user_data_event_cb, LV_EVENT_PRESS_LOST, flash_overlay_);
+  lv_obj_add_event_cb(lv_obj(), show_user_data_event_cb, LV_EVENT_PRESSED, flash_overlay_);
+  lv_obj_add_event_cb(lv_obj(), hide_user_data_event_cb, LV_EVENT_RELEASED, flash_overlay_);
+  lv_obj_add_event_cb(lv_obj(), hide_user_data_event_cb, LV_EVENT_PRESS_LOST, flash_overlay_);
 }
 
 void NeonArcButton::on_color(uint32_t hex, uint32_t /*bg_color_hex*/) {

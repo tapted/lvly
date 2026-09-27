@@ -20,8 +20,8 @@ class Canvas : public Obj<Canvas> {
   static constexpr uint8_t STEEL_GREY = 0x31;  // A solid, mid-dark steel gray profile.
   class Layer {
    public:
-    Layer(Canvas* c) : canvas(c) { lv_canvas_init_layer(canvas->lv_obj_, &lv_layer); }
-    ~Layer() { lv_canvas_finish_layer(canvas->lv_obj_, &lv_layer); }
+    Layer(Canvas* c) : canvas(c) { lv_canvas_init_layer(canvas->lv_obj(), &lv_layer); }
+    ~Layer() { lv_canvas_finish_layer(canvas->lv_obj(), &lv_layer); }
 
     void draw_arc(const lv_draw_arc_dsc_t& arc_dsc) { lv_draw_arc(&lv_layer, &arc_dsc); }
     void draw_line(const lv_draw_line_dsc_t& line_dsc) { lv_draw_line(&lv_layer, &line_dsc); }
@@ -33,7 +33,7 @@ class Canvas : public Obj<Canvas> {
   explicit Canvas(lv_obj_t* parent);
   explicit Canvas(ObjBase* parent) : Canvas(parent->get_lv_obj()) {}
 
-  lv_obj_t* parent() const { return lv_obj_get_parent(lv_obj_); }
+  lv_obj_t* parent() const { return lv_obj_get_parent(lv_obj()); }
   int32_t width() const { return width_; }
   int32_t height() const { return height_; }
 

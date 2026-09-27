@@ -73,6 +73,8 @@ class Callback {
   ~Callback();
 
   void invoke(lv_event_t* e);
+  
+  Callback* next = nullptr;
 
  private:
   ObjBase* obj_;

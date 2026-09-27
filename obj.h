@@ -1,6 +1,5 @@
 #pragma once
 
-#include <list>
 #include <lvgl.h>
 #include <tuple>
 #include <utility>
@@ -76,7 +75,7 @@ class HeapObjBase : public ObjBase {
 };
 
 class EmplaceObjBase : public ObjBase {
-  public:
+ public:
   virtual ~EmplaceObjBase();
 
  protected:
@@ -85,7 +84,7 @@ class EmplaceObjBase : public ObjBase {
 
 class EventObjBase : public HeapObjBase {
  public:
-  using EventToken = std::list<Callback>::iterator;
+  using EventToken = Callback*;
 
   EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
   void remove_event(EventToken token);
@@ -99,25 +98,35 @@ class EventObjBase : public HeapObjBase {
   void release_lvgl_ptr();
 
  private:
-  std::list<Callback> event_callbacks_;
+  Callback* event_callbacks_ = nullptr;
 };
 
 class SingleEventToken {
  public:
   explicit SingleEventToken(EventObjBase* owner) : owner_(owner) {}
 
+  ~SingleEventToken() {
+    if (set) {
+      owner_->remove_event(token_);
+    }
+  }
+
   SingleEventToken& operator=(EventObjBase::EventToken token) {
     if (set) {
       owner_->remove_event(token_);
     }
     token_ = token;
-    set = true;
+    set = (token != nullptr);
     return *this;
   }
 
  private:
   SingleEventToken(const SingleEventToken& other) = delete;
   SingleEventToken& operator=(const SingleEventToken& other) = delete;
+
+  // Delete move semantics to prevent double-free sharing of the token pointer
+  SingleEventToken(SingleEventToken&& other) noexcept = delete;
+  SingleEventToken& operator=(SingleEventToken&& other) noexcept = delete;
 
   EventObjBase* owner_;
   EventObjBase::EventToken token_{};

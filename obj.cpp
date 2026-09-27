@@ -82,21 +82,44 @@ void HeapObjBase::delete_event_cb(lv_event_t* e) {
 }
 
 EventObjBase::~EventObjBase() {
-  event_callbacks_.clear();  // Clear callbacks to remove any LVGL event bindings
+  for (Callback* cb = event_callbacks_; cb != nullptr;) {
+    Callback* next = cb->next;
+    delete cb;
+    cb = next;
+  }
+  event_callbacks_ = nullptr;  // Clear callbacks to remove any LVGL event bindings
 }
 
 EventObjBase::EventToken EventObjBase::on_event(lv_event_code_t filter, Callback::func_t callback) {
-  event_callbacks_.emplace_back(this, std::move(callback), filter);
-  return std::prev(event_callbacks_.end());
+  Callback* new_cb = new Callback(this, std::move(callback), filter);
+  new_cb->next = event_callbacks_;
+  event_callbacks_ = new_cb;
+  return event_callbacks_;
+}
+
+static Callback* remove(Callback* list, Callback* token) {
+  if (list == nullptr) return nullptr;
+  if (list == token) {
+    Callback* next = list->next;
+    delete list;
+    return next;
+  }
+  list->next = remove(list->next, token);
+  return list;
 }
 
 void EventObjBase::remove_event(EventToken token) {
   // Deleting the Callback will automatically remove the LVGL event callback
-  event_callbacks_.erase(token);
+  event_callbacks_ = remove(event_callbacks_, token);
 }
 
 void EventObjBase::release_lvgl_ptr() {
-  event_callbacks_.clear();
+  for (Callback* cb = event_callbacks_; cb != nullptr;) {
+    Callback* next = cb->next;
+    delete cb;
+    cb = next;
+  }
+  event_callbacks_ = nullptr;
   HeapObjBase::release_lvgl_ptr();
 }
 

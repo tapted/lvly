@@ -2,58 +2,66 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 
 #include "lvgl_wrapper.h"
-#include "obj.h"
+#include "ui/obj.h"
 
 namespace ui {
 
-class Button : public Obj<Button, EventObjBase> {
+class Button : public Obj<Button> {
  public:
-  explicit Button(lv_obj_t* parent);
-  explicit Button(ObjBase* parent);
+  Button() = default;
 
-  static Button& in(ObjBase* parent) { return *new Button(parent); }
+  static Button create(lv_obj_t* parent) {
+    Button btn;
+    btn.emplace(parent);
+    return btn;
+  }
+  static Button create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
 
-  ~Button() override;
+  Button& emplace(lv_obj_t* parent);
+  Button& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   Button& label_static(const char* static_text) {
-    lv_obj_remove_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text_static(lv_label_, static_text);
-    lv_obj_center(lv_label_);
+    lv_obj_t* lbl = ensure_label();
+    lv_obj_remove_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text_static(lbl, static_text);
+    lv_obj_center(lbl);
     return *this;
   }
 
   Button& label_str(const std::string& text) {
-    lv_obj_remove_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text(lv_label_, text.c_str());
-    lv_obj_center(lv_label_);
+    lv_obj_t* lbl = ensure_label();
+    lv_obj_remove_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text(lbl, text.c_str());
+    lv_obj_center(lbl);
     return *this;
   }
 
-  Button& on_click(Callback::func_t cb) {
-    click_event_token_ = on_event(LV_EVENT_CLICKED, std::move(cb));
+  template <NullableEventCallback F>
+  Button& on_click(F&& cb) {
+    remove_event(click_dsc_);
+    click_dsc_ = on_event(LV_EVENT_CLICKED, std::forward<F>(cb));
     return *this;
   }
 
   template <class Dispatcher>
   Button& on_click(Dispatcher& dispatcher, std::function<void()> action) {
-    click_event_token_ = on_event(
-        LV_EVENT_CLICKED,
+    return on_click(
         [this, &dispatcher, action = std::move(action)] { dispatcher.dispatch(this, action); });
-    return *this;
-  }
-
-  Button& callback(std::function<Callback::func_t()> get_cb) {
-    return on_click([get_cb](lv_event_t* e) {
-      auto cb = get_cb();
-      if (cb) cb(e);
-    });
   }
 
  private:
+  lv_obj_t* ensure_label() {
+    if (!lv_label_) {
+      lv_label_ = lv_label_create(lv_obj());
+    }
+    return lv_label_;
+  }
+
   lv_obj_t* lv_label_ = nullptr;
-  SingleEventToken click_event_token_{this};
+  lv_event_dsc_t* click_dsc_ = nullptr;
 };
 
 }  // namespace ui

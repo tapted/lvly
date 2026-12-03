@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "button.h"
-#include "label.h"
-#include "obj.h"
+#include "ui/button.h"
+#include "ui/label.h"
+#include "ui/obj.h"
 
 namespace ui {
 
@@ -18,22 +18,27 @@ struct ConfirmModalConfig {
 
 class ConfirmModal : public Obj<ConfirmModal> {
  public:
-  explicit ConfirmModal(const ConfirmModalConfig& config = {});
-  ~ConfirmModal() override = default;
+  ConfirmModal() = default;
+  ConfirmModal(const ConfirmModal&) = delete;
+  ConfirmModal& operator=(const ConfirmModal&) = delete;
+  ConfirmModal(ConfirmModal&&) = delete;
+  ConfirmModal& operator=(ConfirmModal&&) = delete;
+
+  ConfirmModal& emplace(const ConfirmModalConfig& config = {});
 
   ConfirmModal& message(const std::string& value);
-  ConfirmModal& on_confirm(Callback::func_t cb);
-  ConfirmModal& on_cancel(Callback::func_t cb);
+  ConfirmModal& on_confirm(FlexCallback cb);
+  ConfirmModal& on_cancel(FlexCallback cb);
   ConfirmModal& show();
   ConfirmModal& hide();
 
  private:
-  Callback::func_t on_confirm_cb_;
-  Callback::func_t on_cancel_cb_;
+  FlexCallback on_confirm_cb_;
+  FlexCallback on_cancel_cb_;
 
-  Label* message_label_ = nullptr;
-  Button* confirm_btn_ = nullptr;
-  Button* cancel_btn_ = nullptr;
+  Label message_label_;
+  Button confirm_btn_;
+  Button cancel_btn_;
 };
 
 }  // namespace ui

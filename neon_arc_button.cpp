@@ -23,7 +23,8 @@ static void show_user_data_event_cb(lv_event_t* e) {
 
 namespace ui {
 
-NeonArcButton::NeonArcButton(lv_obj_t* parent) : ArcButton(lv_obj_create(parent)) {
+NeonArcButton& NeonArcButton::emplace(lv_obj_t* parent) {
+  init_arc(lv_obj_create(parent));
   build_ui();
 
   // 3. The "Flash" Overlay Arc (Hidden by default)
@@ -39,6 +40,7 @@ NeonArcButton::NeonArcButton(lv_obj_t* parent) : ArcButton(lv_obj_create(parent)
   lv_obj_add_event_cb(lv_obj(), show_user_data_event_cb, LV_EVENT_PRESSED, flash_overlay_);
   lv_obj_add_event_cb(lv_obj(), hide_user_data_event_cb, LV_EVENT_RELEASED, flash_overlay_);
   lv_obj_add_event_cb(lv_obj(), hide_user_data_event_cb, LV_EVENT_PRESS_LOST, flash_overlay_);
+  return *this;
 }
 
 void NeonArcButton::on_color(uint32_t hex, uint32_t /*bg_color_hex*/) {

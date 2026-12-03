@@ -4,7 +4,6 @@
 #include <ranges>
 
 #include "ui/label.h"
-#include "ui/object.h"
 
 struct _lv_hit_test_info_t {
   const lv_point_t* point;
@@ -27,17 +26,15 @@ void ArcButton::hit_test_event_cb(lv_event_t* e) {
   lv_coord_t cx = coords.x1 + lv_obj_get_width(obj) / 2;
   lv_coord_t cy = coords.y1 + lv_obj_get_height(obj) / 2;
 
-  // 2. Calculate distance from center (Radius)
   int32_t dx = info->point->x - cx;
   int32_t dy = info->point->y - cy;
   int32_t r = std::hypot(dx, dy);
 
-  // 3. Strict Radius Check
   int32_t outer_r = btn->outer_radius_;
   int32_t inner_r = btn->inner_radius_;
 
   if (r < inner_r || r > (outer_r + RADIUS_SLOP)) {
-    info->res = 0;  // Click missed the ring, ignore!
+    info->res = 0;
     return;
   }
 
@@ -72,8 +69,9 @@ void ArcButton::hit_test_event_cb(lv_event_t* e) {
   }
 }
 
-ArcButton::ArcButton(lv_obj_t* obj) : Obj(obj) {
-  // 1. Configure the Base Object (This acts as the Bevel and the Hit-Box)
+void ArcButton::init_arc(lv_obj_t* obj) {
+  click_dsc_ = nullptr;
+  set_lv_obj(obj);
   lv_obj_remove_style_all(lv_obj());
   lv_obj_add_flag(lv_obj(), LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_flag(lv_obj(), LV_OBJ_FLAG_ADV_HITTEST);
@@ -82,11 +80,10 @@ ArcButton::ArcButton(lv_obj_t* obj) : Obj(obj) {
 }
 
 void ArcButton::build_ui() {
-  label_container_ = new ui::Object(lv_obj());
-  label_container_
-      ->size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)  // Hug the text tightly
+  label_container_.emplace(lv_obj())
+      .size(LV_SIZE_CONTENT, LV_SIZE_CONTENT)
       .pad_all(0)
-      .bg_opa(0)  // Ensure the container has no background
+      .bg_opa(0)
       .border_width(0)
       .scrollable(false)
       .clickable(false)
@@ -95,7 +92,7 @@ void ArcButton::build_ui() {
 }
 
 void ArcButton::prepare_label_container() {
-  label_container_->delete_all_children();
+  label_container_.delete_all_children();
 
   // --- THE MATH ---
   // Find the geometric center of the arc sector
@@ -108,23 +105,25 @@ void ArcButton::prepare_label_container() {
   int32_t offset_x = static_cast<int32_t>(std::cosf(mid_angle_rad) * mid_radius);
   int32_t offset_y = static_cast<int32_t>(std::sinf(mid_angle_rad) * mid_radius);
 
-  label_container_->pos(ui::Align::Center, offset_x, offset_y + baseline_offset_);
+  label_container_.pos(ui::Align::Center, offset_x, offset_y + baseline_offset_);
 }
 
 ArcButton& ArcButton::label_static(const char* static_text) {
   prepare_label_container();
-  ui::Label label(label_container_);
-  label.text_font(label_font_).text_color(lv_color_hex(label_color_));
-  label.text_static(static_text).release();
+  ui::Label::create(label_container_)
+      .text_font(label_font_)
+      .text_color(lv_color_hex(label_color_))
+      .text_static(static_text);
   return *this;
 }
 
 ArcButton& ArcButton::label(const std::string& text) {
   prepare_label_container();
   for (const auto& line : text | std::views::split('\n')) {
-    ui::Label label(label_container_);
-    label.text_font(label_font_).text_color(lv_color_hex(label_color_));
-    label.text_str(std::string(line.begin(), line.end())).release();
+    ui::Label::create(label_container_)
+        .text_font(label_font_)
+        .text_color(lv_color_hex(label_color_))
+        .text_str(std::string(line.begin(), line.end()));
   }
   return *this;
 }
@@ -155,16 +154,7 @@ ArcButton& ArcButton::radii(int32_t start, int32_t end) {
 }
 
 ArcButton& ArcButton::pad_row(lv_coord_t row_gap) {
-  lv_obj_set_style_pad_row(label_container_->get_lv_obj(), row_gap, 0);
-  return *this;
-}
-
-ArcButton& ArcButton::on_click(Callback::func_t cb) {  // 2. Handle the actual button click
-  click_event_token_ = on_event(LV_EVENT_CLICKED, [this, cb](lv_event_t* e) {
-    // Fire the user's game logic
-    on_clicked();  // The callback might delete |this|.
-    if (cb) cb(e);
-  });
+  lv_obj_set_style_pad_row(label_container_.get_lv_obj(), row_gap, 0);
   return *this;
 }
 

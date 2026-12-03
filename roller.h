@@ -4,11 +4,19 @@
 
 namespace ui {
 
-class Roller : public Obj<Roller, EventObjBase> {
+class Roller : public Obj<Roller> {
  public:
-  explicit Roller(lv_obj_t* parent);
-  explicit Roller(ObjBase* parent);
-  ~Roller() override = default;
+  Roller() = default;
+
+  static Roller create(lv_obj_t* parent) {
+    Roller roller;
+    roller.emplace(parent);
+    return roller;
+  }
+  static Roller create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
+
+  Roller& emplace(lv_obj_t* parent);
+  Roller& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   Roller& options(const char* values, lv_roller_mode_t mode = LV_ROLLER_MODE_NORMAL) {
     lv_roller_set_options(lv_obj(), values, mode);
@@ -30,5 +38,7 @@ class Roller : public Obj<Roller, EventObjBase> {
     return *this;
   }
 };
+
+static_assert(sizeof(Roller) == sizeof(lv_obj_t*));
 
 }  // namespace ui

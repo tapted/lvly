@@ -13,11 +13,16 @@ namespace ui {
 
 enum class TableWrapMode { Standard, ColumnReverseWrap };
 
-class Table : public Obj<Table, EventObjBase> {
+class Table : public Obj<Table> {
  public:
-  explicit Table(lv_obj_t* parent);
-  explicit Table(ObjBase* parent) : Table(parent->get_lv_obj()) {}
-  ~Table() override = default;
+  Table() = default;
+  Table(const Table&) = delete;
+  Table& operator=(const Table&) = delete;
+  Table(Table&&) = delete;
+  Table& operator=(Table&&) = delete;
+
+  Table& emplace(lv_obj_t* parent);
+  Table& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   Table& wrap_mode(TableWrapMode mode, uint16_t max_rows_per_col = 0) {
     mode_ = mode;
@@ -35,8 +40,9 @@ class Table : public Obj<Table, EventObjBase> {
     lv_table_set_col_width(lv_obj(), col_id, width);
     return *this;
   }
+
   Table& col_widths(std::initializer_list<lv_coord_t> widths) {
-    col_widths_ = widths;  // Copy the list into our member vector
+    col_widths_ = widths;
 
     uint16_t col = 0;
     for (auto width : col_widths_) {
@@ -63,7 +69,6 @@ class Table : public Obj<Table, EventObjBase> {
     return set_cell_strings(strings);
   }
 
-  // 2. The Format Wrapper: Forwards a std::format lambda to the engine
   template <typename Range, typename ItemType = typename Range::value_type>
   Table& data(const Range& items, std::format_string<ItemType> format_str) {
     return data_mapped(items,

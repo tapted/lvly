@@ -2,7 +2,7 @@
 
 #include <esp_heap_caps.h>
 
-#include "obj.h"
+#include "ui/obj.h"
 
 namespace ui {
 
@@ -30,8 +30,14 @@ class Canvas : public Obj<Canvas> {
     lv_layer_t lv_layer;
   };
 
-  explicit Canvas(lv_obj_t* parent);
-  explicit Canvas(ObjBase* parent) : Canvas(parent->get_lv_obj()) {}
+  Canvas() = default;
+  Canvas(const Canvas&) = delete;
+  Canvas& operator=(const Canvas&) = delete;
+  Canvas(Canvas&&) = delete;
+  Canvas& operator=(Canvas&&) = delete;
+
+  Canvas& emplace(lv_obj_t* parent);
+  Canvas& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   lv_obj_t* parent() const { return lv_obj_get_parent(lv_obj()); }
   int32_t width() const { return width_; }
@@ -53,7 +59,6 @@ class Canvas : public Obj<Canvas> {
   void fast_draw_hairline_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t color);
   void fast_draw_line_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
                          uint16_t color);
-  ~Canvas() override = default;
 
  private:
   size_t buffer_size_ = 0;

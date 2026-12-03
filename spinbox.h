@@ -1,15 +1,20 @@
 #pragma once
 
-#include "obj.h"
+#include "ui/button.h"
+#include "ui/obj.h"
 
 namespace ui {
-class Button;
 
-class Spinbox : public Obj<Spinbox, EventObjBase> {
+class Spinbox : public Obj<Spinbox> {
  public:
-  explicit Spinbox(lv_obj_t* parent);
-  explicit Spinbox(ObjBase* parent);
-  ~Spinbox() override = default;
+  Spinbox() = default;
+  Spinbox(const Spinbox&) = delete;
+  Spinbox& operator=(const Spinbox&) = delete;
+  Spinbox(Spinbox&&) = delete;
+  Spinbox& operator=(Spinbox&&) = delete;
+
+  Spinbox& emplace(lv_obj_t* parent);
+  Spinbox& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   // Route API calls to the internal spinbox_obj_
   int32_t get_value() const { return lv_spinbox_get_value(spinbox_obj_); }
@@ -68,16 +73,16 @@ class Spinbox : public Obj<Spinbox, EventObjBase> {
 
   lv_obj_t* spinbox_obj_ = nullptr;  // The actual LVGL spinbox
 
-  ui::Button* shift_left_btn_ = nullptr;
-  ui::Button* decrement_btn_ = nullptr;
-  ui::Button* increment_btn_ = nullptr;
-  ui::Button* shift_right_btn_ = nullptr;
+  ui::Button shift_left_btn_;
+  ui::Button decrement_btn_;
+  ui::Button increment_btn_;
+  ui::Button shift_right_btn_;
 
-  uint32_t digit_count_ = 1;  // LVGL spinbox default is usually 5
+  uint32_t digit_count_ = 1;
   lv_coord_t custom_button_size_ = 0;
 
   int32_t min_val_ = 0;
-  int32_t max_val_ = 99999999;  // Default absolute maximum
+  int32_t max_val_ = 99999999;
 };
 
 }  // namespace ui

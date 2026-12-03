@@ -6,7 +6,7 @@ namespace ui {
 
 constexpr int INSET = 20;
 
-void LedRing::emplace(lv_obj_t* parent) {
+LedRing& LedRing::emplace(lv_obj_t* parent) {
   set_lv_obj(lv_obj_create(parent));
   size(SCREEN_WIDTH - INSET, SCREEN_HEIGHT - INSET)  // Slightly inset
       .pos(ui::Align::Center, 0, 0)
@@ -50,12 +50,15 @@ void LedRing::emplace(lv_obj_t* parent) {
   //   lv_obj_set_style_transform_rotation(static_cast<lv_obj_t*>(var), v, 0);
   // });
   // lv_anim_start(&a_spin);
+
+  return *this;
 }
 
-void LedRing::set_color(uint32_t hex) {
+LedRing& LedRing::set_color(uint32_t hex) {
   hidden(hex == 0x000000);  // Quick check to skip GPU work when "off"
   lv_obj_set_style_shadow_color(lv_obj(), lv_color_hex(0x3D8BFF), 0);
   border_color(hex);
+  return *this;
 }
 
 }  // namespace ui

@@ -1,8 +1,12 @@
 #include "ui/label.h"
 
+#include <cstdarg>
+
 namespace ui {
 
-Label::Label(lv_obj_t* parent) : Obj(lv_label_create(parent)) {
+Label& Label::emplace(lv_obj_t* parent) {
+  set_lv_obj(lv_label_create(parent));
+  return *this;
 }
 
 Label& Label::text_fmt(const char* format, ...) {

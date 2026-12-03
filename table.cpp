@@ -2,7 +2,8 @@
 
 namespace ui {
 
-Table::Table(lv_obj_t* parent) : Obj(lv_table_create(parent)) {
+Table& Table::emplace(lv_obj_t* parent) {
+  set_lv_obj(lv_table_create(parent));
   // Dark-mode styling inspired by the LVGL demo, but with a more modern color palette and tighter
   // spacing.
   lv_obj_set_style_bg_opa(lv_obj(), LV_OPA_TRANSP, LV_PART_MAIN);
@@ -27,9 +28,7 @@ Table::Table(lv_obj_t* parent) : Obj(lv_table_create(parent)) {
 
   // Start with 1 column, but don't hardcode the width here.
   lv_table_set_column_count(lv_obj(), 1);
-
-  // Force the table to only be exactly as wide/tall as its contents
-  // lv_obj_set_size(lv_obj(), LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+  return *this;
 }
 
 Table& Table::set_cell_strings(const std::vector<std::string>& cells) {

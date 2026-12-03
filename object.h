@@ -2,16 +2,34 @@
 
 #include <ranges>
 
-#include "obj.h"
+#include "ui/obj.h"
 
 namespace ui {
 
-class Object : public Obj<Object, EventObjBase /* TODO: make this a param*/> {
+class Object : public Obj<Object> {
  public:
-  Object(lv_obj_t* parent = nullptr);
-  Object(ObjBase* parent);
-  static Object* adopt(lv_obj_t* existing_obj);
-  ~Object();
+  Object() = default;
+
+  static Object create(lv_obj_t* parent = nullptr) {
+    Object obj;
+    obj.emplace(parent);
+    return obj;
+  }
+  static Object create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
+
+  Object& emplace(lv_obj_t* parent = nullptr);
+  Object& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
+
+  Object& adopt(lv_obj_t* existing_obj) {
+    set_lv_obj(existing_obj);
+    return *this;
+  }
+
+  static Object wrap(lv_obj_t* existing_obj) {
+    Object obj;
+    obj.set_lv_obj(existing_obj);
+    return obj;
+  }
 
   Object& layout(lv_layout_t layout) {
     lv_obj_set_layout(lv_obj(), layout);
@@ -31,17 +49,15 @@ class Object : public Obj<Object, EventObjBase /* TODO: make this a param*/> {
     return *this;
   }
 
-  std::ranges::random_access_range auto get_children() {
+  std::ranges::random_access_range auto get_children() const {
     const lv_obj_t* obj = lv_obj();
     uint32_t count = lv_obj_get_child_count(obj);
 
     return std::views::iota(0u, count) |
            std::views::transform([obj](uint32_t i) { return lv_obj_get_child(obj, i); });
   }
-
- private:
-  struct AdoptTag {};
-  Object(lv_obj_t* existing_obj, AdoptTag);
 };
+
+static_assert(sizeof(Object) == sizeof(lv_obj_t*));
 
 }  // namespace ui

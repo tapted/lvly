@@ -1,7 +1,9 @@
 #pragma once
 
+#include <initializer_list>
 #include <lvgl.h>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 
 #include "ui/callback.h"
@@ -34,22 +36,42 @@ enum class Align {
   OutRightBottom = LV_ALIGN_OUT_RIGHT_BOTTOM,
 };
 
+// Lightweight, non-owning handle around an lv_obj_t*.
+// LVGL's parent-child tree owns widget deletion; call destroy() explicitly to
+// delete a widget (and its children) mid-screen.
 class ObjBase {
  public:
   static void hide(std::initializer_list<ObjBase*> objects);
   static void show(std::initializer_list<ObjBase*> objects);
 
-  virtual ~ObjBase();
+  ObjBase() = default;
+  ~ObjBase() = default;
 
-  lv_obj_t* get_lv_obj() { return lv_obj_; }
+  lv_obj_t* get_lv_obj() const { return lv_obj_; }
+  explicit operator bool() const { return lv_obj_ != nullptr; }
 
-  void delete_all_children() { lv_obj_clean(lv_obj_); }
-  void remove_from_parent() { lv_obj_delete(lv_obj_); }
+  void delete_all_children() {
+    if (lv_obj_) lv_obj_clean(lv_obj_);
+  }
+
+  void destroy() {
+    if (lv_obj_) {
+      lv_obj_delete(lv_obj_);
+      lv_obj_ = nullptr;
+    }
+  }
+
+  template <NullableEventCallback F>
+  lv_event_dsc_t* on_event(lv_event_code_t filter, F&& callback) {
+    return detail::add_event_cb(lv_obj_, filter, std::forward<F>(callback));
+  }
+
+  void remove_event(lv_event_dsc_t* dsc) { detail::remove_event_cb(lv_obj_, dsc); }
 
  protected:
-  ObjBase() = default;
+  explicit ObjBase(lv_obj_t* obj) : lv_obj_(obj) {}
 
-  void set_lv_obj(lv_obj_t* obj);
+  void set_lv_obj(lv_obj_t* obj) { lv_obj_ = obj; }
   lv_obj_t* lv_obj() const { return lv_obj_; }
 
   static lv_align_t to_lv_align(Align align) { return static_cast<lv_align_t>(align); }
@@ -57,95 +79,41 @@ class ObjBase {
 
  private:
   lv_obj_t* lv_obj_ = nullptr;
-
-  friend class EventObjBase;
 };
 
-class HeapObjBase : public ObjBase {
- public:
-  virtual ~HeapObjBase();
+static_assert(sizeof(ObjBase) == sizeof(lv_obj_t*),
+              "ObjBase must remain a zero-overhead single-pointer handle");
 
- protected:
-  HeapObjBase() = default;
-  explicit HeapObjBase(lv_obj_t* obj);
-  void release_lvgl_ptr();
-
- private:
-  static void delete_event_cb(lv_event_t* e);
-};
-
-class EmplaceObjBase : public ObjBase {
- public:
-  virtual ~EmplaceObjBase();
-
- protected:
-  EmplaceObjBase() = default;
-};
-
-class EventObjBase : public HeapObjBase {
- public:
-  using EventToken = Callback*;
-
-  EventToken on_event(lv_event_code_t filter, Callback::func_t callback);
-  void remove_event(EventToken token);
-
-  ~EventObjBase();
-
- protected:
-  using HeapObjBase::HeapObjBase;
-
-  /** Safely disconnects the C++ wrapper from the LVGL object */
-  void release_lvgl_ptr();
-
- private:
-  Callback* event_callbacks_ = nullptr;
-};
-
-class SingleEventToken {
- public:
-  explicit SingleEventToken(EventObjBase* owner) : owner_(owner) {}
-
-  ~SingleEventToken() {
-    if (set) {
-      owner_->remove_event(token_);
+namespace detail {
+inline void set_hidden_one(ObjBase& obj, bool hidden) {
+  if (auto* lv = obj.get_lv_obj()) {
+    if (hidden) {
+      lv_obj_add_flag(lv, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_remove_flag(lv, LV_OBJ_FLAG_HIDDEN);
     }
   }
+}
+inline void set_hidden_one(ObjBase* obj, bool hidden) {
+  if (obj) set_hidden_one(*obj, hidden);
+}
+}  // namespace detail
 
-  SingleEventToken& operator=(EventObjBase::EventToken token) {
-    if (set) {
-      owner_->remove_event(token_);
-    }
-    token_ = token;
-    set = (token != nullptr);
-    return *this;
-  }
+template <typename... Ts>
+inline void hide(Ts&&... objs) {
+  (detail::set_hidden_one(objs, true), ...);
+}
 
- private:
-  SingleEventToken(const SingleEventToken& other) = delete;
-  SingleEventToken& operator=(const SingleEventToken& other) = delete;
+template <typename... Ts>
+inline void show(Ts&&... objs) {
+  (detail::set_hidden_one(objs, false), ...);
+}
 
-  // Delete move semantics to prevent double-free sharing of the token pointer
-  SingleEventToken(SingleEventToken&& other) noexcept = delete;
-  SingleEventToken& operator=(SingleEventToken&& other) noexcept = delete;
-
-  EventObjBase* owner_;
-  EventObjBase::EventToken token_{};
-  bool set = false;
-};
-
-template <typename T, typename ObjBaseT = HeapObjBase>
-class Obj : public ObjBaseT {
+template <typename T>
+class Obj : public ObjBase {
  public:
   using Size = std::pair<lv_coord_t, lv_coord_t>;
   using Position = std::tuple<Align, lv_coord_t, lv_coord_t>;
-
-  T* operator->() { return static_cast<T*>(this); }
-  const T* operator->() const { return static_cast<const T*>(this); }
-
-  T& release() {
-    this->release_lvgl_ptr();
-    return static_cast<T&>(*this);
-  }
 
   T& set_state(lv_state_t state, bool enabled = true) {
     if (enabled) {
@@ -183,7 +151,7 @@ class Obj : public ObjBaseT {
     return static_cast<T&>(*this);
   }
   T& pos(Align align, lv_coord_t x_offset = 0, lv_coord_t y_offset = 0) {
-    lv_obj_align(lv_obj(), this->to_lv_align(align), x_offset, y_offset);
+    lv_obj_align(lv_obj(), to_lv_align(align), x_offset, y_offset);
     return static_cast<T&>(*this);
   }
   T& center_on_parent() {
@@ -231,7 +199,7 @@ class Obj : public ObjBaseT {
     return static_cast<T&>(*this);
   }
   T& text_align(Align align = Align::Center, lv_style_selector_t selector = 0) {
-    lv_obj_set_style_text_align(lv_obj(), this->to_lv_text_align(align), selector);
+    lv_obj_set_style_text_align(lv_obj(), to_lv_text_align(align), selector);
     return static_cast<T&>(*this);
   }
 
@@ -294,8 +262,8 @@ class Obj : public ObjBaseT {
   T& container() { return bg_opa(LV_OPA_TRANSP).border_width(0).pad_all(0).scrollable(false); }
 
  protected:
-  using ObjBaseT::lv_obj;
-  using ObjBaseT::ObjBaseT;  // Inherit the base constructor
+  using ObjBase::lv_obj;
+  using ObjBase::ObjBase;
 };
 
 }  // namespace ui

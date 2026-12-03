@@ -5,8 +5,9 @@
 
 namespace ui {
 
-BevelArcButton::BevelArcButton(ObjBase* parent, ArcMask mask)
-    : ArcButton(lv_arc_create(parent->get_lv_obj())), mask_(mask) {
+BevelArcButton& BevelArcButton::emplace(lv_obj_t* parent, ArcMask mask) {
+  mask_ = mask;
+  init_arc(lv_arc_create(parent));
   if (mask_ == ArcMask::NO_MASK) {
     lv_obj_set_style_arc_opa(lv_obj(), LV_OPA_COVER, LV_PART_MAIN);
   }
@@ -27,19 +28,20 @@ BevelArcButton::BevelArcButton(ObjBase* parent, ArcMask mask)
 
   build_ui();
 
+  on_event(LV_EVENT_CLICKED, [this] { on_clicked(); });
+
   switch (mask_) {
       // Apply the grayscale mask as a background image
     case ArcMask::BOTTOM_SECTOR:
-      // lv_obj_set_style_bg_image_src(lv_obj(), &bottom_sector, LV_PART_MAIN);
       angles(20, 160).radii(50, 175);
       break;
     case ArcMask::TOP_ARC:
-      // lv_obj_set_style_bg_image_src(lv_obj(), &top_arc, LV_PART_MAIN);
       angles(200, 340).radii(110, 170);
       break;
     default:
       break;
   }
+  return *this;
 }
 
 void BevelArcButton::on_color(uint32_t hex, uint32_t bg_color_hex) {

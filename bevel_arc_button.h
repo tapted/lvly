@@ -12,7 +12,12 @@ enum class ArcMask {
 
 class BevelArcButton : public ArcButton {
  public:
-  BevelArcButton(ObjBase* parent, ArcMask mask = ArcMask::NO_MASK);
+  BevelArcButton() = default;
+
+  BevelArcButton& emplace(lv_obj_t* parent, ArcMask mask = ArcMask::NO_MASK);
+  BevelArcButton& emplace(const ObjBase& parent, ArcMask mask = ArcMask::NO_MASK) {
+    return emplace(parent.get_lv_obj(), mask);
+  }
 
  private:
   void on_color(uint32_t hex, uint32_t bg_color_hex) override;
@@ -20,8 +25,7 @@ class BevelArcButton : public ArcButton {
   void on_radii(int32_t inner_radius, int32_t outer_radius) override;
   void on_clicked() override;
 
-  const ArcMask mask_;
-
+  ArcMask mask_ = ArcMask::NO_MASK;
   lv_obj_t* fg_arc_ = nullptr;
 };
 

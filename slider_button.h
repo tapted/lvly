@@ -3,36 +3,48 @@
 #include <functional>
 #include <lvgl.h>
 #include <string>
+#include <utility>
 
 #include "ui/obj.h"
 
 namespace ui {
 
-class SliderButton : public Obj<SliderButton, EventObjBase> {
+class SliderButton : public Obj<SliderButton> {
  public:
-  explicit SliderButton(lv_obj_t* parent);
-  explicit SliderButton(ObjBase* parent);
+  SliderButton() = default;
 
-  static SliderButton& in(ObjBase* parent) { return *new SliderButton(parent); }
+  static SliderButton create(lv_obj_t* parent) {
+    SliderButton btn;
+    btn.emplace(parent);
+    return btn;
+  }
+  static SliderButton create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
 
-  ~SliderButton() override;
+  SliderButton& emplace(lv_obj_t* parent);
+  SliderButton& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   SliderButton& label(const std::string& text);
-  SliderButton& on_click(Callback::func_t cb);
+
+  template <NullableEventCallback F>
+  SliderButton& on_click(F&& cb) {
+    remove_event(click_dsc_);
+    click_dsc_ = on_event(get_unlocked_event(), std::forward<F>(cb));
+    return *this;
+  }
 
   template <class Dispatcher>
   SliderButton& on_click(Dispatcher& dispatcher, std::function<void()> action) {
-    click_event_token_ = on_event(
-        get_unlocked_event(),
+    return on_click(
         [this, &dispatcher, action = std::move(action)] { dispatcher.dispatch(this, action); });
-    return *this;
   }
 
  private:
   static lv_event_code_t get_unlocked_event();
+  static void on_value_changed_cb(lv_event_t* e);
+  static void on_released_cb(lv_event_t* e);
 
   lv_obj_t* lv_label_ = nullptr;
-  SingleEventToken click_event_token_{this};
+  lv_event_dsc_t* click_dsc_ = nullptr;
 };
 
 }  // namespace ui

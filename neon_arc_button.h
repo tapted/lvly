@@ -7,11 +7,14 @@ class Canvas;
 
 class NeonArcButton : public ArcButton {
  public:
-  NeonArcButton(lv_obj_t* parent);
-  NeonArcButton(ObjBase* parent) : NeonArcButton(parent->get_lv_obj()) {}
+  NeonArcButton() = default;
+
+  NeonArcButton& emplace(lv_obj_t* parent);
+  NeonArcButton& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
   // The master render function that paints this button onto the shared background
   void render_to_canvas(Canvas* canvas);
+  void render_to_canvas(Canvas& canvas) { render_to_canvas(&canvas); }
   bool color_changed() const { return last_render_color_hex_ != color_hex_; }
 
  private:

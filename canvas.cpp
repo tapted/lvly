@@ -321,6 +321,13 @@ void Canvas::fast_draw_line_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, i
           p[-stride] = edge_color;
           p[0] = edge_color;
         });
+      } else if (thickness == 3) {
+        trace_line_unchecked_16(buffer16, stride, x0, y0, x1, y1,
+                                [stride, color, edge_color](uint16_t* p) {
+                                  p[-stride] = edge_color;
+                                  p[0] = color;
+                                  p[stride] = edge_color;
+                                });
       } else if (thickness == 4) {
         trace_line_unchecked_16(buffer16, stride, x0, y0, x1, y1,
                                 [stride, color, edge_color](uint16_t* p) {
@@ -344,6 +351,12 @@ void Canvas::fast_draw_line_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, i
         trace_line_unchecked_16(buffer16, stride, x0, y0, x1, y1, [edge_color](uint16_t* p) {
           p[-1] = edge_color;
           p[0] = edge_color;
+        });
+      } else if (thickness == 3) {
+        trace_line_unchecked_16(buffer16, stride, x0, y0, x1, y1, [color, edge_color](uint16_t* p) {
+          p[-1] = edge_color;
+          p[0] = color;
+          p[1] = edge_color;
         });
       } else if (thickness == 4) {
         trace_line_unchecked_16(buffer16, stride, x0, y0, x1, y1,

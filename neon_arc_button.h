@@ -12,9 +12,12 @@ class NeonArcButton : public ArcButton {
   NeonArcButton& emplace(lv_obj_t* parent);
   NeonArcButton& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
-  // The master render function that paints this button onto the shared background
-  void render_to_canvas(Canvas* canvas);
-  void render_to_canvas(Canvas& canvas) { render_to_canvas(&canvas); }
+  // The master render function that paints this button onto the shared background.
+  // Pass fill_black = false when the target region is already cleared to black.
+  void render_to_canvas(Canvas* canvas, bool fill_black = true);
+  void render_to_canvas(Canvas& canvas, bool fill_black = true) {
+    render_to_canvas(&canvas, fill_black);
+  }
   bool color_changed() const { return last_render_color_hex_ != color_hex_; }
 
  private:

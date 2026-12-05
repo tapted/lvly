@@ -1,6 +1,7 @@
 #pragma once
 
 #include <esp_heap_caps.h>
+#include <span>
 
 #include "ui/obj.h"
 
@@ -49,8 +50,16 @@ class Canvas : public Obj<Canvas> {
   }
   void init(int32_t width, int32_t height, ColorMode mode = NORMAL,
             uint32_t caps = MALLOC_CAP_SPIRAM);
+  struct SavedPixel {
+    uint32_t index;
+    uint16_t color;
+  };
+
   void clear();
   void fast_clear(uint8_t rgb565rgb565orl8);
+  void fast_fill_rect_16(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color);
+  void fast_clear_circle_16(int32_t cx, int32_t cy, int32_t radius);
+  void invalidate() { lv_obj_invalidate(lv_obj()); }
 
   // Fast, integer-only line drawing directly into an L8 canvas buffer
   void fast_draw_hairline_l8(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint8_t color);
@@ -59,6 +68,9 @@ class Canvas : public Obj<Canvas> {
   void fast_draw_hairline_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t color);
   void fast_draw_line_16(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
                          uint16_t color);
+  size_t fast_draw_line_16_saving(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t thickness,
+                                  uint16_t color, std::span<SavedPixel> saved);
+  void restore_pixels_16(std::span<const SavedPixel> saved);
 
  private:
   size_t buffer_size_ = 0;

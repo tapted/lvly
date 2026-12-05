@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <utility>
 
 #include "ui/label.h"
@@ -19,7 +18,8 @@ class LabelSwitch : public Obj<LabelSwitch> {
   LabelSwitch& emplace(lv_obj_t* parent);
   LabelSwitch& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
 
-  LabelSwitch& labels(const std::string& off_text, const std::string& on_text);
+  // Labels must point to static/long-lived C strings (e.g. string literals).
+  LabelSwitch& labels(const char* off_text, const char* on_text);
 
   // Programmatically change the switch state
   LabelSwitch& state(bool is_on, lv_anim_enable_t anim = LV_ANIM_ON);
@@ -41,10 +41,8 @@ class LabelSwitch : public Obj<LabelSwitch> {
 
   Label label_;
   lv_obj_t* switch_obj_ = nullptr;
-
-  std::string text_off_ = "Off";
-  std::string text_on_ = "On";
-
+  const char* text_off_ = "Off";
+  const char* text_on_ = "On";
   lv_event_dsc_t* change_dsc_ = nullptr;
 };
 

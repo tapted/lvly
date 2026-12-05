@@ -9,7 +9,7 @@ namespace ui {
 
 class Canvas : public Obj<Canvas> {
  public:
-  enum ColorMode {
+  enum ColorMode : uint8_t {
     NORMAL,               // RGB565
     TRANSPARENT,          // RGB565A8 (RGB565 color + 8-bit alpha)
     GRAYSCALE,            // L8
@@ -75,10 +75,9 @@ class Canvas : public Obj<Canvas> {
  private:
   size_t buffer_size_ = 0;
   uint8_t* canvas_buffer_ = nullptr;
-
-  lv_color_t fill_color_ = lv_color_hex(0x000000);
   int32_t width_ = 0;
   int32_t height_ = 0;
+  lv_color_t fill_color_ = lv_color_hex(0x000000);
   ColorMode mode_ = NORMAL;
 };
 

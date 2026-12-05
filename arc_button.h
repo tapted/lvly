@@ -42,7 +42,7 @@ class ArcButton : public Obj<ArcButton> {
   ArcButton& radii(int32_t start, int32_t end);
   ArcButton& pad_row(lv_coord_t row_gap);
   ArcButton& baseline_offset(int32_t offset) {
-    baseline_offset_ = offset;
+    baseline_offset_ = static_cast<int16_t>(offset);
     return *this;
   }
 
@@ -64,17 +64,16 @@ class ArcButton : public Obj<ArcButton> {
   virtual void on_clicked() {}
 
   lv_event_dsc_t* click_dsc_ = nullptr;
-
-  // State required for label centering
-  lv_value_precise_t start_angle_ = 0;
-  lv_value_precise_t end_angle_ = 0;
-  int32_t inner_radius_ = 0;
-  int32_t outer_radius_ = 0;
-
   ui::Object label_container_;
-  int32_t baseline_offset_ = 0;
   const lv_font_t* label_font_ = &ui_font_inter_20;
   uint32_t label_color_ = 0xFFFFFF;
+
+  // State required for label centering (all values fit well within int16_t)
+  int16_t start_angle_ = 0;
+  int16_t end_angle_ = 0;
+  int16_t inner_radius_ = 0;
+  int16_t outer_radius_ = 0;
+  int16_t baseline_offset_ = 0;
 };
 
 }  // namespace ui

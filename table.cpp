@@ -49,9 +49,9 @@ Table& Table::set_cell_strings(const std::vector<std::string>& cells) {
     lv_table_set_row_count(lv_obj(), actual_rows);
 
     // Enforce cached column widths
-    if (!col_widths_.empty()) {
+    if (col_width_count_ > 0) {
       for (uint32_t c = 0; c < cols; ++c) {
-        lv_coord_t target_width = (c < col_widths_.size()) ? col_widths_[c] : col_widths_[0];
+        lv_coord_t target_width = (c < col_width_count_) ? col_widths_[c] : col_widths_[0];
         if (target_width > 0) {
           lv_table_set_column_width(lv_obj(), c, target_width);
         }

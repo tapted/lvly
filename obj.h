@@ -61,6 +61,9 @@ class ObjBase {
     }
   }
 
+  // Clear the handle without deleting (e.g. after parent->delete_all_children()).
+  void detach() { lv_obj_ = nullptr; }
+
   template <NullableEventCallback F>
   lv_event_dsc_t* on_event(lv_event_code_t filter, F&& callback) {
     return detail::add_event_cb(lv_obj_, filter, std::forward<F>(callback));

@@ -14,7 +14,7 @@ LabelSwitch& LabelSwitch::emplace(lv_obj_t* parent) {
                         LV_FLEX_ALIGN_CENTER);
 
   // 2. Create internal widgets
-  label_.emplace(lv_obj()).text_str(text_off_).text_color(0xFFFFFF).clickable(false);
+  label_.emplace(lv_obj()).text_static(text_off_).text_color(0xFFFFFF).clickable(false);
 
   switch_obj_ = lv_switch_create(lv_obj());
   lv_obj_remove_flag(switch_obj_, LV_OBJ_FLAG_CLICKABLE);  // Pass touches through
@@ -40,9 +40,9 @@ LabelSwitch& LabelSwitch::emplace(lv_obj_t* parent) {
   return *this;
 }
 
-LabelSwitch& LabelSwitch::labels(const std::string& off_text, const std::string& on_text) {
-  text_off_ = off_text;
-  text_on_ = on_text;
+LabelSwitch& LabelSwitch::labels(const char* off_text, const char* on_text) {
+  text_off_ = off_text ? off_text : "";
+  text_on_ = on_text ? on_text : "";
   update_label();
   return *this;
 }
@@ -73,9 +73,9 @@ LabelSwitch& LabelSwitch::text_font(const lv_font_t* font, lv_style_selector_t s
 
 void LabelSwitch::update_label() {
   if (is_on()) {
-    label_.text_str(text_on_);
+    label_.text_static(text_on_);
   } else {
-    label_.text_str(text_off_);
+    label_.text_static(text_off_);
   }
 }
 

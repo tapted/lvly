@@ -1,7 +1,8 @@
 #pragma once
 
 #include <algorithm>
-#include <format>
+#include <array>
+#include <cstdint>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -11,10 +12,12 @@
 
 namespace ui {
 
-enum class TableWrapMode { Standard, ColumnReverseWrap };
+enum class TableWrapMode : uint8_t { Standard, ColumnReverseWrap };
 
 class Table : public Obj<Table> {
  public:
+  static constexpr size_t MAX_CACHED_COLS = 4;
+
   Table() = default;
   Table(const Table&) = delete;
   Table& operator=(const Table&) = delete;
@@ -31,21 +34,26 @@ class Table : public Obj<Table> {
   }
 
   Table& col_width(uint16_t col_id, lv_coord_t width) {
-    // Expand our cache if they are targeting a column we don't know about yet
-    if (col_id >= col_widths_.size()) {
-      col_widths_.resize(col_id + 1, 0);
+    if (col_id < MAX_CACHED_COLS) {
+      if (col_id >= col_width_count_) {
+        for (size_t i = col_width_count_; i < col_id; ++i) col_widths_[i] = 0;
+        col_width_count_ = static_cast<uint8_t>(col_id + 1);
+      }
+      col_widths_[col_id] = width;
     }
-    col_widths_[col_id] = width;
 
     lv_table_set_col_width(lv_obj(), col_id, width);
     return *this;
   }
 
   Table& col_widths(std::initializer_list<lv_coord_t> widths) {
-    col_widths_ = widths;
-
+    col_width_count_ = 0;
     uint16_t col = 0;
-    for (auto width : col_widths_) {
+    for (auto width : widths) {
+      if (col < MAX_CACHED_COLS) {
+        col_widths_[col] = width;
+        col_width_count_ = static_cast<uint8_t>(col + 1);
+      }
       lv_table_set_col_width(lv_obj(), col++, width);
     }
     return *this;
@@ -69,23 +77,13 @@ class Table : public Obj<Table> {
     return set_cell_strings(strings);
   }
 
-  template <typename Range, typename ItemType = typename Range::value_type>
-  Table& data(const Range& items, std::format_string<ItemType> format_str) {
-    return data_mapped(items,
-                       [format_str](const auto& item) { return std::format(format_str, item); });
-  }
-
-  template <typename Range>
-  Table& data(const Range& items) {
-    return data(items, "{}");
-  }
-
  private:
   Table& set_cell_strings(const std::vector<std::string>& cells);
 
-  TableWrapMode mode_ = TableWrapMode::Standard;
+  std::array<lv_coord_t, MAX_CACHED_COLS> col_widths_{};
   uint16_t max_rows_ = 0;
-  std::vector<lv_coord_t> col_widths_;
+  TableWrapMode mode_ = TableWrapMode::Standard;
+  uint8_t col_width_count_ = 0;
 };
 
 }  // namespace ui

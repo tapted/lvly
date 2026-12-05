@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 #include "ui/button.h"
 #include "ui/label.h"
@@ -10,9 +11,9 @@ namespace ui {
 
 struct ConfirmModalConfig {
   lv_obj_t* parent = nullptr;
-  std::string message = "";
-  std::string confirm_text = "Yes";
-  std::string cancel_text = "No";
+  const char* message = "";
+  const char* confirm_text = "Yes";
+  const char* cancel_text = "No";
   lv_opa_t overlay_opacity = LV_OPA_90;
 };
 
@@ -26,16 +27,39 @@ class ConfirmModal : public Obj<ConfirmModal> {
 
   ConfirmModal& emplace(const ConfirmModalConfig& config = {});
 
-  ConfirmModal& message(const std::string& value);
-  ConfirmModal& on_confirm(FlexCallback cb);
-  ConfirmModal& on_cancel(FlexCallback cb);
+  ConfirmModal& message(const char* value);
+  ConfirmModal& message(const std::string& value) { return message(value.c_str()); }
+
+  template <NullableEventCallback F>
+  ConfirmModal& on_confirm(F&& cb) {
+    if constexpr (std::same_as<std::decay_t<F>, std::nullptr_t>) {
+      confirm_btn_.on_click([this] { hide(); });
+    } else {
+      confirm_btn_.on_click([this, fn = std::forward<F>(cb)](lv_event_t* e) mutable {
+        hide();
+        detail::invoke_functor(fn, e);
+      });
+    }
+    return *this;
+  }
+
+  template <NullableEventCallback F>
+  ConfirmModal& on_cancel(F&& cb) {
+    if constexpr (std::same_as<std::decay_t<F>, std::nullptr_t>) {
+      cancel_btn_.on_click([this] { hide(); });
+    } else {
+      cancel_btn_.on_click([this, fn = std::forward<F>(cb)](lv_event_t* e) mutable {
+        hide();
+        detail::invoke_functor(fn, e);
+      });
+    }
+    return *this;
+  }
+
   ConfirmModal& show();
   ConfirmModal& hide();
 
  private:
-  FlexCallback on_confirm_cb_;
-  FlexCallback on_cancel_cb_;
-
   Label message_label_;
   Button confirm_btn_;
   Button cancel_btn_;

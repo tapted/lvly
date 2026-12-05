@@ -134,16 +134,16 @@ ArcButton& ArcButton::color(uint32_t hex, uint32_t bg_color_hex) {
 }
 
 ArcButton& ArcButton::angles(lv_value_precise_t start, lv_value_precise_t end) {
-  start_angle_ = (start % 360 + 360) % 360;
-  end_angle_ = (end % 360 + 360) % 360;
+  start_angle_ = static_cast<int16_t>((start % 360 + 360) % 360);
+  end_angle_ = static_cast<int16_t>((end % 360 + 360) % 360);
   if (end_angle_ < start_angle_) end_angle_ += 360;
   on_angles(start_angle_, end_angle_);
   return *this;
 }
 
 ArcButton& ArcButton::radii(int32_t start, int32_t end) {
-  inner_radius_ = start;
-  outer_radius_ = end;
+  inner_radius_ = static_cast<int16_t>(start);
+  outer_radius_ = static_cast<int16_t>(end);
 
   // The base object matches the exact size of your PNG
   size(end * 2, end * 2);

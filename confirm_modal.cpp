@@ -1,7 +1,5 @@
 #include "ui/confirm_modal.h"
 
-#include <utility>
-
 namespace ui {
 
 ConfirmModal& ConfirmModal::emplace(const ConfirmModalConfig& config) {
@@ -14,44 +12,28 @@ ConfirmModal& ConfirmModal::emplace(const ConfirmModalConfig& config) {
   hidden(true);
 
   message_label_.emplace(lv_obj())
-      .text_str(config.message)
+      .text_str(config.message ? config.message : "")
       .text_color(0xFFFFFF)
       .pos(Align::Center, 0, -40);
   lv_obj_set_style_text_align(message_label_.get_lv_obj(), LV_TEXT_ALIGN_CENTER, 0);
 
   confirm_btn_.emplace(lv_obj())
-      .label_str(config.confirm_text)
-      .on_click([this](lv_event_t* e) {
-        on_confirm_cb_(e);
-        hide();
-      })
+      .label_str(config.confirm_text ? config.confirm_text : "Yes")
+      .on_click([this] { hide(); })
       .size(90, 50)
       .pos(Align::Center, -55, 30);
 
   cancel_btn_.emplace(lv_obj())
-      .label_str(config.cancel_text)
-      .on_click([this](lv_event_t* e) {
-        on_cancel_cb_(e);
-        hide();
-      })
+      .label_str(config.cancel_text ? config.cancel_text : "No")
+      .on_click([this] { hide(); })
       .size(90, 50)
       .pos(Align::Center, 55, 30);
 
   return *this;
 }
 
-ConfirmModal& ConfirmModal::message(const std::string& value) {
-  message_label_.text_str(value);
-  return *this;
-}
-
-ConfirmModal& ConfirmModal::on_confirm(FlexCallback cb) {
-  on_confirm_cb_ = std::move(cb);
-  return *this;
-}
-
-ConfirmModal& ConfirmModal::on_cancel(FlexCallback cb) {
-  on_cancel_cb_ = std::move(cb);
+ConfirmModal& ConfirmModal::message(const char* value) {
+  message_label_.text_str(value ? value : "");
   return *this;
 }
 

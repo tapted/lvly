@@ -169,6 +169,10 @@ class Obj : public ObjBase {
     lv_obj_set_style_radius(lv_obj(), radius, selector);
     return static_cast<T&>(*this);
   }
+  T& clip_corner(bool clip = true, lv_style_selector_t selector = 0) {
+    lv_obj_set_style_clip_corner(lv_obj(), clip, selector);
+    return static_cast<T&>(*this);
+  }
 
   T& bg_color(lv_color_t color, lv_style_selector_t selector = 0) {
     lv_obj_set_style_bg_color(lv_obj(), color, selector);

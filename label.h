@@ -30,6 +30,10 @@ class Label : public Obj<Label> {
     lv_label_set_text_static(lv_obj(), text);
     return *this;
   }
+  Label& long_mode(lv_label_long_mode_t mode) {
+    lv_label_set_long_mode(lv_obj(), mode);
+    return *this;
+  }
 };
 
 static_assert(sizeof(Label) == sizeof(lv_obj_t*));

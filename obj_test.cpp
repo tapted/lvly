@@ -4,8 +4,10 @@
 #include <memory>
 
 #include "support/puck_test_base.h"
+#include "ui/arc.h"
 #include "ui/button.h"
 #include "ui/confirm_modal.h"
+#include "ui/image.h"
 #include "ui/label.h"
 #include "ui/label_switch.h"
 #include "ui/led_ring.h"
@@ -19,6 +21,7 @@ namespace {
 
 static_assert(sizeof(ui::ObjBase) == sizeof(lv_obj_t*));
 static_assert(sizeof(ui::Object) == sizeof(lv_obj_t*));
+static_assert(sizeof(ui::Image) == sizeof(lv_obj_t*));
 static_assert(sizeof(ui::Label) == sizeof(lv_obj_t*));
 static_assert(sizeof(ui::LedRing) == sizeof(lv_obj_t*));
 static_assert(sizeof(ui::Roller) == sizeof(lv_obj_t*));

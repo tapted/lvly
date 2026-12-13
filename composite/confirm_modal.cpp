@@ -1,21 +1,21 @@
-#include "ui/confirm_modal.h"
+#include "ui/composite/confirm_modal.h"
 
 namespace ui {
 
 ConfirmModal& ConfirmModal::emplace(const ConfirmModalConfig& config) {
   set_lv_obj(lv_obj_create(config.parent ? config.parent : lv_layer_top()));
 
-  size(LV_PCT(100), LV_PCT(100));
-  bg_color(0x000000);
-  lv_obj_set_style_bg_opa(lv_obj(), config.overlay_opacity, 0);
-  lv_obj_set_style_border_width(lv_obj(), 0, 0);
-  hidden(true);
+  fill_parent()
+      .bg_color(0x000000)
+      .bg_opa(config.overlay_opacity)
+      .border({.width = 0})
+      .hidden(true);
 
   message_label_.emplace(lv_obj())
       .text_str(config.message ? config.message : "")
       .text_color(0xFFFFFF)
+      .text_align(Align::Center)
       .pos(Align::Center, 0, -40);
-  lv_obj_set_style_text_align(message_label_.get_lv_obj(), LV_TEXT_ALIGN_CENTER, 0);
 
   confirm_btn_.emplace(lv_obj())
       .label_str(config.confirm_text ? config.confirm_text : "Yes")

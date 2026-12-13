@@ -1,15 +1,15 @@
 #pragma once
 
 #include <functional>
+#include <lvgl.h>
 #include <string>
 #include <utility>
 
-#include "lvgl_wrapper.h"
 #include "ui/obj.h"
 
 namespace ui {
 
-class Button : public Obj<Button> {
+class Button : public Obj {
  public:
   Button() = default;
 
@@ -18,10 +18,10 @@ class Button : public Obj<Button> {
     btn.emplace(parent);
     return btn;
   }
-  static Button create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
+  static Button create(const Obj& parent) { return create(parent.get_lv_obj()); }
 
   Button& emplace(lv_obj_t* parent);
-  Button& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
+  Button& emplace(const Obj& parent) { return emplace(parent.get_lv_obj()); }
 
   Button& label_static(const char* static_text) {
     lv_obj_t* lbl = ensure_label();
@@ -38,6 +38,8 @@ class Button : public Obj<Button> {
     lv_obj_center(lbl);
     return *this;
   }
+
+  lv_obj_t* label_obj() const { return lv_label_; }
 
   template <NullableEventCallback F>
   Button& on_click(F&& cb) {

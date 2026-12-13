@@ -2,7 +2,7 @@
 
 #include <functional>
 
-#include "lvgl_wrapper.h"
+#include <lvgl.h>
 
 namespace ui {
 

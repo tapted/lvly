@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/arc_button.h"
+#include "ui/composite/arc_button.h"
 
 namespace ui {
 
@@ -15,7 +15,7 @@ class BevelArcButton : public ArcButton {
   BevelArcButton() = default;
 
   BevelArcButton& emplace(lv_obj_t* parent, ArcMask mask = ArcMask::NO_MASK);
-  BevelArcButton& emplace(const ObjBase& parent, ArcMask mask = ArcMask::NO_MASK) {
+  BevelArcButton& emplace(const Obj& parent, ArcMask mask = ArcMask::NO_MASK) {
     return emplace(parent.get_lv_obj(), mask);
   }
 

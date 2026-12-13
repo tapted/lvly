@@ -9,7 +9,7 @@
 
 namespace ui {
 
-class SliderButton : public Obj<SliderButton> {
+class SliderButton : public Obj {
  public:
   SliderButton() = default;
 
@@ -18,10 +18,10 @@ class SliderButton : public Obj<SliderButton> {
     btn.emplace(parent);
     return btn;
   }
-  static SliderButton create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
+  static SliderButton create(const Obj& parent) { return create(parent.get_lv_obj()); }
 
   SliderButton& emplace(lv_obj_t* parent);
-  SliderButton& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
+  SliderButton& emplace(const Obj& parent) { return emplace(parent.get_lv_obj()); }
 
   SliderButton& label(const std::string& text);
 

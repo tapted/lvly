@@ -3,20 +3,20 @@
 namespace ui {
 
 // static
-void ObjBase::hide(std::initializer_list<ObjBase*> objects) {
-  for (ObjBase* obj : objects) {
+void Obj::hide(std::initializer_list<Obj*> objects) {
+  for (Obj* obj : objects) {
     if (obj && obj->lv_obj_) lv_obj_add_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
   }
 }
 
 // static
-void ObjBase::show(std::initializer_list<ObjBase*> objects) {
-  for (ObjBase* obj : objects) {
+void Obj::show(std::initializer_list<Obj*> objects) {
+  for (Obj* obj : objects) {
     if (obj && obj->lv_obj_) lv_obj_remove_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
   }
 }
 
-lv_text_align_t ObjBase::to_lv_text_align(Align align) {
+lv_text_align_t Obj::to_lv_text_align(Align align) {
   switch (align) {
     case Align::TopLeft:
     case Align::LeftMid:

@@ -1,14 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <lvgl.h>
 #include <utility>
 
-#include "lvgl_wrapper.h"
 #include "ui/obj.h"
 
 namespace ui {
 
-class Arc : public Obj<Arc> {
+class Arc : public Obj {
  public:
   Arc() = default;
 
@@ -17,10 +17,15 @@ class Arc : public Obj<Arc> {
     arc.emplace(parent);
     return arc;
   }
-  static Arc create(const ObjBase& parent) { return create(parent.get_lv_obj()); }
+  static Arc create(const Obj& parent) { return create(parent.get_lv_obj()); }
 
   Arc& emplace(lv_obj_t* parent);
-  Arc& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
+  Arc& emplace(const Obj& parent) { return emplace(parent.get_lv_obj()); }
+
+  Arc& angles(lv_value_precise_t start, lv_value_precise_t end) {
+    lv_arc_set_angles(lv_obj(), start, end);
+    return *this;
+  }
 
   Arc& bg_angles(lv_value_precise_t start, lv_value_precise_t end) {
     lv_arc_set_bg_angles(lv_obj(), start, end);
@@ -43,9 +48,23 @@ class Arc : public Obj<Arc> {
   }
 
   int32_t get_value() const { return lv_arc_get_value(lv_obj()); }
+  int32_t min_value() const { return lv_arc_get_min_value(lv_obj()); }
+  int32_t max_value() const { return lv_arc_get_max_value(lv_obj()); }
+  lv_value_precise_t angle_start() const { return lv_arc_get_angle_start(lv_obj()); }
+  lv_value_precise_t angle_end() const { return lv_arc_get_angle_end(lv_obj()); }
 
   Arc& mode(lv_arc_mode_t m) {
     lv_arc_set_mode(lv_obj(), m);
+    return *this;
+  }
+
+  Arc& change_rate(uint32_t rate) {
+    lv_arc_set_change_rate(lv_obj(), rate);
+    return *this;
+  }
+
+  Arc& knob_offset(int32_t offset) {
+    lv_arc_set_knob_offset(lv_obj(), offset);
     return *this;
   }
 
@@ -54,13 +73,13 @@ class Arc : public Obj<Arc> {
     return *this;
   }
 
-  Arc& arc_color(uint32_t hex, lv_style_selector_t selector = LV_PART_MAIN) {
-    lv_obj_set_style_arc_color(lv_obj(), lv_color_hex(hex), selector);
+  Arc& arc_color(Color color, lv_style_selector_t selector = LV_PART_MAIN) {
+    lv_obj_set_style_arc_color(lv_obj(), color.value, selector);
     return *this;
   }
 
-  Arc& arc_opa(lv_opa_t opa, lv_style_selector_t selector = LV_PART_MAIN) {
-    lv_obj_set_style_arc_opa(lv_obj(), opa, selector);
+  Arc& arc_opa(Opa opa, lv_style_selector_t selector = LV_PART_MAIN) {
+    lv_obj_set_style_arc_opa(lv_obj(), opa.value, selector);
     return *this;
   }
 
@@ -74,8 +93,8 @@ class Arc : public Obj<Arc> {
     return *this;
   }
 
-  Arc& knob_color(uint32_t hex) {
-    lv_obj_set_style_bg_color(lv_obj(), lv_color_hex(hex), LV_PART_KNOB);
+  Arc& knob_color(Color color) {
+    lv_obj_set_style_bg_color(lv_obj(), color.value, LV_PART_KNOB);
     return *this;
   }
 

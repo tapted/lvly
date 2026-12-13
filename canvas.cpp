@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
-#include <esp_heap_caps.h>
 
 #if defined(__GNUC__) && !defined(__clang__)
 #define UI_CANVAS_HOT_OPTIMIZE [[gnu::optimize("O3")]]
@@ -13,10 +13,18 @@
 
 namespace {
 
+static void free_canvas_mem(uint8_t* buf) {
+#if UI_HAS_ESP_HEAP_CAPS
+  heap_caps_free(buf);
+#else
+  std::free(buf);
+#endif
+}
+
 static void free_canvas_buffer(lv_event_t* e) {
   uint8_t* canvas_buffer = static_cast<uint8_t*>(lv_event_get_user_data(e));
   if (canvas_buffer) {
-    heap_caps_free(canvas_buffer);
+    free_canvas_mem(canvas_buffer);
   }
 }
 
@@ -82,10 +90,14 @@ Canvas& Canvas::emplace(lv_obj_t* parent) {
   return *this;
 }
 
+#if UI_HAS_ESP_HEAP_CAPS
 void Canvas::init(int32_t width, int32_t height, ColorMode mode, uint32_t caps) {
+#else
+void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
+#endif
   if (canvas_buffer_) {
     lv_obj_remove_event_cb(lv_obj(), free_canvas_buffer);
-    heap_caps_free(canvas_buffer_);
+    free_canvas_mem(canvas_buffer_);
     canvas_buffer_ = nullptr;
   }
   width_ = width;
@@ -105,7 +117,11 @@ void Canvas::init(int32_t width, int32_t height, ColorMode mode, uint32_t caps) 
     buffer_size_ = width * height * 2;  // 360 x 360 x 2 bytes (RGB565) = ~253KB
     color_format = LV_COLOR_FORMAT_RGB565;
   }
-  canvas_buffer_ = (uint8_t*)heap_caps_malloc(buffer_size_, caps);
+#if UI_HAS_ESP_HEAP_CAPS
+  canvas_buffer_ = static_cast<uint8_t*>(heap_caps_malloc(buffer_size_, caps));
+#else
+  canvas_buffer_ = static_cast<uint8_t*>(std::malloc(buffer_size_));
+#endif
   lv_canvas_set_buffer(lv_obj(), canvas_buffer_, width, height, color_format);
   lv_obj_add_event_cb(lv_obj(), free_canvas_buffer, LV_EVENT_DELETE, canvas_buffer_);
 }

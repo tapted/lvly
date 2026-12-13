@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/arc_button.h"
+#include "ui/composite/arc_button.h"
 
 namespace ui {
 class Canvas;
@@ -10,7 +10,7 @@ class NeonArcButton : public ArcButton {
   NeonArcButton() = default;
 
   NeonArcButton& emplace(lv_obj_t* parent);
-  NeonArcButton& emplace(const ObjBase& parent) { return emplace(parent.get_lv_obj()); }
+  NeonArcButton& emplace(const Obj& parent) { return emplace(parent.get_lv_obj()); }
 
   // The master render function that paints this button onto the shared background.
   // Pass fill_black = false when the target region is already cleared to black.

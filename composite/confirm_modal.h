@@ -14,10 +14,10 @@ struct ConfirmModalConfig {
   const char* message = "";
   const char* confirm_text = "Yes";
   const char* cancel_text = "No";
-  lv_opa_t overlay_opacity = LV_OPA_90;
+  Opa overlay_opacity = LV_OPA_90;
 };
 
-class ConfirmModal : public Obj<ConfirmModal> {
+class ConfirmModal : public Obj {
  public:
   ConfirmModal() = default;
   ConfirmModal(const ConfirmModal&) = delete;

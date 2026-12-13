@@ -1,57 +1,100 @@
-# UI Component Library Guidelines (LVGL C++ Wrappers)
+# UI Component Library Guidelines (LVGL v9 C++26 Wrappers)
 
-This document captures the architectural patterns, lifetime rules, and API reference for the C++ wrappers around LVGL v9 objects in `src/ui/`.
+This document captures the architecture, lifetime rules, layout idioms, and API reference for the standalone C++26 wrapper library around LVGL v9 in `src/ui/`.
 
-## 1. Core Architecture: Non-Owning Value Handles
+`src/ui/` has **zero dependencies on `espuck`** (it includes `<lvgl.h>` directly and guards optional LVGL widgets with `#if LV_USE_*` and ESP-IDF PSRAM allocation with `#if __has_include(<esp_heap_caps.h>)`), so it is ready to be extracted directly into a standalone git submodule.
 
-All widgets inherit from `ui::ObjBase` via the CRTP base `ui::Obj<T>` (e.g., `class Label : public Obj<Label>`):
+---
 
-- **4-byte non-owning handle:** `ObjBase` holds only `lv_obj_t* lv_obj_ = nullptr;` — no `virtual` destructor, no `new`, and no per-object `LV_EVENT_DELETE` hook.
-- **LVGL owns widget deletion:** Deleting a parent `lv_obj_t*` (or transitioning screens via `lv_screen_load_anim(..., auto_del=true)`) recursively deletes all child LVGL widgets. Destroying a C++ wrapper does **not** delete its underlying `lv_obj_t*`.
-- **Explicit mid-screen teardown:** When tearing down a sub-view mid-screen (e.g., `RegistrationUI` or `LobbyScreen::game_roller_`), call `.destroy()` explicitly — it deletes the LVGL object (and its children) and nulls the handle (`bool(widget) == false`).
+## 1. Directory Organization
+
+- **`src/ui/`** — Core primitives + 1:1 LVGL widget wrappers:
+  - Core: `types.h`, `callback.h`, `obj.{h,cpp}`, `delayed_event.{h,cpp}`
+  - Containers & Screens: `object.{h,cpp}`, `container.{h,cpp}`, `screen.{h,cpp}`
+  - 1:1 Widgets: `arc.{h,cpp}`, `bar.h`, `button.{h,cpp}`, `canvas.{h,cpp}`, `chart.h`, `checkbox.h`, `dropdown.h`, `image.{h,cpp}`, `label.{h,cpp}`, `led.h`, `line.h`, `qrcode.h`, `roller.{h,cpp}`, `slider.h`, `spinner.h`, `switch.h`, `table.{h,cpp}`
+- **`src/ui/composite/`** — Multi-widget / specialized composite components (all in `namespace ui`):
+  - General: `confirm_modal.{h,cpp}`, `label_switch.{h,cpp}`, `slider_button.{h,cpp}`, `spinbox.{h,cpp}`
+  - Round-display: `arc_button.{h,cpp}`, `neon_arc_button.{h,cpp}`, `bevel_arc_button.{h,cpp}`, `led_ring.{h,cpp}`
+
+---
+
+## 2. Core Architecture: Non-Owning Value Handles + Deducing `this`
+
+All widgets inherit from `ui::Obj` (no CRTP `Obj<T>` split):
+
+- **4-byte non-owning handle:** `Obj` holds only `lv_obj_t* lv_obj_ = nullptr;` — no `virtual` destructor, no `new`, and no per-object `LV_EVENT_DELETE` hook.
+- **Exact-type fluent chaining (C++26 deducing `this`):** Methods on `Obj` (and `ArcButton`) use explicit object parameters (`template <typename Self> Self&& ...(this Self&& self, ...)`), so chaining base methods on multi-level derived types like `Container : Object` or `NeonArcButton : ArcButton` preserves the exact derived type.
+- **LVGL owns widget deletion:** Deleting a parent `lv_obj_t*` (or transitioning screens via `Screen::load_anim(..., auto_del = true)`) recursively deletes all child LVGL widgets. Destroying a C++ wrapper does **not** delete its underlying `lv_obj_t*`.
+- **Explicit mid-screen teardown:** Call `.destroy()` to delete an LVGL object (and its children) and null the handle (`bool(widget) == false`), or `.detach()` to clear the C++ handle after a parent wiped its children.
+- **Escape hatch:** `get_lv_obj()` returns the underlying `lv_obj_t*` for any LVGL API not wrapped directly.
 
 ### Stateless vs. Stateful Widgets
 
-Widgets fall into two categories enforced at compile time:
-
 | Category | Widgets | Construction | Copying / Moving |
 | :--- | :--- | :--- | :--- |
-| **Stateless handles** | `Object`, `Label`, `Button`, `Roller`, `LedRing`, `SliderButton` | Value member + `.emplace(parent)`, **or** fire-and-forget `ui::Widget::create(parent)` | Copyable & movable (safe to capture by value in lambdas) |
-| **Stateful / composite** | `Spinbox`, `LabelSwitch`, `ConfirmModal`, `Canvas`, `Table`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` only | Non-copyable, non-movable (guarantees `this` pointer stability for LVGL callbacks) |
+| **Stateless / handle** | `Object`, `Container`, `Screen`, `Label`, `Button`, `Arc`, `Image`, `Roller`, `Switch`, `Slider`, `Bar`, `Checkbox`, `Dropdown`, `Spinner`, `Line`, `Led`, `Chart`, `QrCode`, `LedRing`, `SliderButton` | Value member + `.emplace(parent)`, **or** fire-and-forget `ui::Widget::create(parent)` | Copyable & movable (safe to capture by value in lambdas) |
+| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` only | Non-copyable, non-movable (guarantees `this` pointer stability for LVGL callbacks) |
 
 > **Why `::create(parent)` instead of a 1-arg constructor?**
-> Stateless handles are copyable, so a 1-arg `Object(const ObjBase& parent)` constructor would collide with the copy constructor `Object(const Object&)` whenever the parent is also an `ui::Object`. Using `.emplace(parent)` for members and `::create(parent)` for temporaries makes creation, wrapping (`Object::wrap(lv_obj)`), and handle copying 100% unambiguous.
+> Stateless handles are copyable, so a 1-arg `Object(const Obj& parent)` constructor would collide with the copy constructor `Object(const Object&)` whenever the parent is also an `ui::Object`. Using `.emplace(parent)` for members and `::create(parent)` for temporaries makes creation, wrapping (`Object::wrap(lv_obj)`), and handle copying unambiguous.
 
-### Example: Value Members & Fire-and-Forget Temporaries
+---
+
+## 3. Modern C++26 Styling & Layout Idioms (`ui/types.h`)
+
+Instead of dozens of flat setters (`pad_left`, `border_width`, `flex_flow`, `flex_align`), `ui::Obj` uses value types and designated-initializer config structs (zero overhead — every struct compiles down to the exact `lv_obj_set_style_*` calls for the fields you populate):
+
+- **Value types:**
+  - `ui::Color` — implicitly accepts `uint32_t` hex (`0xFF8800`) or `lv_color_t`.
+  - `ui::Opa` — implicitly accepts `lv_opa_t` (`LV_OPA_70`), `int` (`0..255`), or `float`/`double` (`0.0f..1.0f`).
+  - Size helpers: `ui::Content` (`LV_SIZE_CONTENT`), `ui::Full` (`LV_PCT(100)`), `ui::pct(n)`, and `using namespace ui::literals; 80_pct`.
+- **Designated-initializer configs:**
+  - `pad(int32_t all)` / `pad(Edges{.all, .hor, .ver, .top, .right, .bottom, .left})`
+  - `margin(int32_t all)` / `margin(Edges{...})`
+  - `flex(FlexConfig{.flow, .main, .cross, .track, .gap, .row_gap, .col_gap})`
+  - `flex_row(FlexPreset{.main, .cross, .track, .gap, .row_gap, .col_gap, .wrap, .reverse})`
+  - `flex_column(FlexPreset{...})`
+  - `border(BorderConfig{.width, .color, .opa, .side})` + fast `border_color(Color)`
+  - `outline(OutlineConfig{.width, .color, .opa, .pad})`
+  - `shadow(ShadowConfig{.width, .color, .opa, .spread, .ofs_x, .ofs_y})`
+  - `transform(TransformConfig{.rotation, .scale, .scale_x, .scale_y, .pivot_x, .pivot_y, .translate_x, .translate_y})`
+- **Clean transparent layout wrapper (`ui::Container`):**
+  Inherits `ui::Object`, calls `remove_style_all().scrollable(false)` and defaults to `size(ui::Content, ui::Content)`. Provides `Container::row(parent, preset)` and `Container::column(parent, preset)` shortcuts.
+
+### Example
 
 ```cpp
-// In class header:
-ui::Object container_;
+#include "ui/button.h"
+#include "ui/container.h"
+#include "ui/label.h"
+#include "ui/composite/spinbox.h"
+
+// Header members:
+ui::Container root_;
 ui::Label title_;
 ui::Button start_btn_;
 ui::Spinbox amount_;
 
-// In constructor / build_ui():
-container_.emplace(parent_screen).size(LV_PCT(100), LV_PCT(100)).container();
+// Setup:
+root_.emplace(parent_screen).fill_parent().flex_column({.gap = 8});
 
-title_.emplace(container_)
+title_.emplace(root_)
     .text_static("Ready")
     .text_color(0x00FF00)
-    .pos(ui::Align::TopMid, 0, 20);
+    .margin({.top = 12, .bottom = 4});
 
-// Fire-and-forget static label (no member variable, no heap allocation, no LV_EVENT_DELETE):
-ui::Label::create(container_)
-    .text_static("chips")
-    .text_color(0xFFD700)
-    .pos(ui::Align::TopMid, 0, 50);
+auto row = ui::Container::row(root_, {.main = ui::FlexAlign::SpaceEvenly, .gap = 10})
+               .width(ui::Full)
+               .pad({.hor = 16, .ver = 6});
 
-start_btn_.emplace(container_)
+start_btn_.emplace(row)
     .label_static("Start")
-    .size(150, 50)
-    .pos(ui::Align::Center)
+    .size(140, 48)
+    .bg_color(0x4682B4)
+    .border({.width = 2, .color = 0xFFFFFF, .opa = 0.5f})
     .on_click([this] { start(); });
 
-amount_.emplace(container_).size(300, 60, 40).range(0, 1000).step(10).value(50);
+amount_.emplace(root_).size(300, 60, 40).range(0, 1000).step(10).value(50);
 ```
 
 ### Visibility Helpers
@@ -61,30 +104,37 @@ ui::hide(welcome_menu_, back_btn_);
 ui::show(action_container_);
 ```
 
-## 2. Two-Tier Event Management
+---
 
-`ObjBase::on_event(filter, fn)` and single-slot helpers (`Button::on_click`, `SliderButton::on_click`, `ArcButton::on_click`, `LabelSwitch::on_change`) automatically choose the lowest-overhead storage at compile time:
+## 4. Two-Tier Event Management
+
+`Obj::on_event(filter, fn)` and single-slot helpers (`Button::on_click`, `Arc::on_value_changed`, `Switch::on_value_changed`, `Slider::on_value_changed`, `Checkbox::on_value_changed`, `Dropdown::on_value_changed`, `Roller::on_value_changed`, `Table::on_value_changed`, `SliderButton::on_click`, `ArcButton::on_click`, `LabelSwitch::on_change`) automatically choose the lowest-overhead storage at compile time:
 
 1. **Zero-allocation fast path (`0` heap, `0` `std::function`, `0` `LV_EVENT_DELETE`):**
    - Captureless lambdas (`[] { ... }`) use a static C thunk with `user_data = nullptr`.
    - Trivially-copyable, trivially-destructible functors with `sizeof(F) <= sizeof(void*)` (including `[this] { ... }` on both 32-bit ESP32-S3 and 64-bit desktop) are packed directly into LVGL's `void* user_data` via `std::bit_cast`.
 2. **LVGL-owned heap fallback:**
-   - Larger captures (e.g., `[this, hex]`, `[this, dead_puck]`) or non-trivial types (`std::function`, `FlexCallback`) allocate a typed `HeapCallbackNode<F>` (no `std::function` indirection) and attach an `LV_EVENT_DELETE` cleanup callback on *that object only*.
-   - Re-entrancy is guarded (`invoke_depth` + `pending_destroy`) so callbacks that delete their own widget or replace their own `on_click` handler while executing are memory-safe.
+   - Larger captures (e.g., `[this, hex]`, `[this, dead_puck]`) or non-trivial types (`std::function`) allocate a typed `HeapCallbackNode<F>` and attach an `LV_EVENT_DELETE` cleanup callback on *that object only*.
+   - Re-entrancy is guarded (`invoke_depth` + `pending_destroy`) so callbacks that delete their own widget or replace their own handler while executing are memory-safe.
 3. **Single-slot replacement:**
-   - `Button`, `SliderButton`, `ArcButton`, and `LabelSwitch` store a single 4-byte `lv_event_dsc_t*`. Calling `on_click(new_cb)` removes the previous descriptor and frees any fallback node immediately. Passing `nullptr` clears the handler.
+   - Single-slot helpers store a 4-byte `lv_event_dsc_t*`. Calling `on_click(new_cb)` removes the previous descriptor and frees any fallback node immediately. Passing `nullptr` clears the handler.
 
-## 3. Layouts, Styling & LVGL Gotchas
+---
 
-- **Flexbox for internal layout:** Use `ui::Object` with `layout(LV_LAYOUT_FLEX)`, `flex_flow(...)`, and `flex_align(...)` rather than manual coordinates for internal sub-elements.
+## 5. Gotchas & Notes
+
+- **Composite font defaults:** `ArcButton::label_font_` defaults to `nullptr` (LVGL's default theme font) so `ui/` has no dependency on app fonts. Pass `.label_font(...)` explicitly when you want a custom font.
+- **`LedRing` sizing:** `LedRing::emplace(parent, diameter)` defaults to `diameter = 0`, which derives the ring size from `min(parent_w, parent_h) - 20` (falling back to the display's smaller resolution minus 20px).
 - **Routing rule for composite widgets:** If a composite widget's text lives in an internal child (e.g., `Spinbox`, `LabelSwitch`), override `text_color()`, `text_font()`, etc. in the composite class to forward styling to the child.
 - **Spinbox digit-format clamping:** Changing `lv_spinbox_set_digit_format` resets LVGL's internal range/step; `ui::Spinbox::update_digit_format()` re-applies `min_val_`, `max_val_`, and `step` immediately afterwards.
-- **Thread safety:** Always hold a `halpp::Display::Guard lock;` before calling LVGL or `ui::` APIs from non-LVGL threads.
+- **Thread safety:** Always hold your display lock (e.g., `halpp::Display::Guard lock;` in `espuck`) before calling LVGL or `ui::` APIs from non-LVGL threads.
 
-## 4. API Quick Reference
+---
 
-- **`ObjBase` (`ui/obj.h`):** `get_lv_obj()`, `explicit operator bool()`, `delete_all_children()`, `destroy()`, `on_event(filter, fn)`, `remove_event(dsc)`, `ObjBase::hide/show({...})`, free `ui::hide(...)` / `ui::show(...)`.
-- **`Obj<T>` (`ui/obj.h`):** `set_state`, `set_flag`, `scrollable`, `hidden`, `clickable`, `disable`, `is_hidden`, `scrollbar_mode`, `size`, `pos`, `center_on_parent`, `move_foreground`, `radius`, `bg_color`, `bg_opa`, `text_color`, `text_font`, `text_align`, `border_width`, `border_color`, `pad_*`, `margin_*`, `remove_style_all`, `container`.
-- **Stateless handles:** `Object` (`create`, `emplace`, `adopt`, `wrap`, `layout`, `flex_flow`, `flex_align`, `pad_row`, `get_children`), `Label` (`text_static`, `text_str`, `text_fmt`), `Button` (`label_static`, `label_str`, `on_click`), `SliderButton` (`label`, `on_click`), `Roller` (`options`, `visible_row_count`, `selected`, `get_selected`, `set_selected`), `LedRing` (`set_color`).
-- **Stateful / composite widgets:** `Table` (`wrap_mode`, `col_width`, `col_widths`, `cell_padding`, `data`, `data_mapped`), `Canvas` (`init`, `color`, `clear`, `fast_clear`, `fast_draw_*`, `Canvas::Layer`), `Spinbox` (`size`, `hide_arrows`, `pad_text`, `value`, `step`, `range`, `get_value`, `text_*`), `LabelSwitch` (`labels`, `state`, `is_on`, `on_change`, `text_*`), `ConfirmModal` (`emplace(config)`, `message`, `on_confirm`, `on_cancel`, `show`, `hide`), `ArcButton` / `NeonArcButton` / `BevelArcButton` (`angles`, `radii`, `color`, `label`, `label_static`, `label_font`, `label_color`, `pad_row`, `baseline_offset`, `on_click`, `render_to_canvas`).
-- **Timers (`ui/delayed_event.h`):** `DelayedEvent` (`set`, `restart`, `clear`, `is_set`, `invoke`, `run_once`).
+## 6. Submodule Extraction Recipe
+
+When ready to extract `src/ui/` into its own repository (e.g., `deps/lvglpp/`):
+
+1. Move `src/ui/` → `<new-repo>/src/ui/` (keep `src/ui/obj_test.cpp` under `<new-repo>/tests/` or omit it from the library target).
+2. Add a minimal `CMakeLists.txt` (`add_library(lvglpp STATIC ...)` with `target_include_directories(lvglpp PUBLIC src)` and `target_link_libraries(lvglpp PUBLIC lvgl)`), plus an optional `idf_component.yml` / `CMakeLists.txt` `idf_component_register(...)` branch for ESP-IDF.
+3. Add the repo as a git submodule under `deps/` and point `main/CMakeLists.txt` and `sdlmain/CMakeLists.txt` at it — all `#include "ui/..."` and `#include "ui/composite/..."` paths remain unchanged.

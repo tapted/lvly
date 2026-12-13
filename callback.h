@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "lvgl_wrapper.h"
+#include <lvgl.h>
 
 namespace ui {
 

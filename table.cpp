@@ -3,6 +3,7 @@
 namespace ui {
 
 Table& Table::emplace(lv_obj_t* parent) {
+  value_changed_dsc_ = nullptr;
   set_lv_obj(lv_table_create(parent));
   // Dark-mode styling inspired by the LVGL demo, but with a more modern color palette and tighter
   // spacing.

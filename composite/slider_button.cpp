@@ -57,7 +57,7 @@ SliderButton& SliderButton::emplace(lv_obj_t* parent) {
   lv_obj_set_style_anim_duration(lv_obj(), 150, LV_PART_MAIN);
 
   lv_label_ = lv_label_create(lv_obj());
-  lv_obj_add_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(lv_label_, true);
 
   // Track Styling (LV_PART_MAIN)
   bg_color(0x333333, LV_PART_MAIN)
@@ -76,7 +76,7 @@ SliderButton& SliderButton::emplace(lv_obj_t* parent) {
 }
 
 SliderButton& SliderButton::label(const std::string& text) {
-  lv_obj_remove_flag(lv_label_, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(lv_label_, false);
   lv_label_set_text(lv_label_, text.c_str());
   lv_obj_center(lv_label_);
   return *this;

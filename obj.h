@@ -73,56 +73,78 @@ class Obj {
   bool has_state(lv_state_t state) const { return lv_obj_has_state(lv_obj_, state); }
 
   template <typename Self>
-  Self&& set_flag(this Self&& self, lv_obj_flag_t flag, bool enabled = true) {
-    if (enabled) {
-      lv_obj_add_flag(self.lv_obj_, flag);
-    } else {
-      lv_obj_remove_flag(self.lv_obj_, flag);
-    }
-    return std::forward<Self>(self);
-  }
-
-  bool has_flag(lv_obj_flag_t flag) const { return lv_obj_has_flag(lv_obj_, flag); }
-
-  template <typename Self>
   Self&& scrollable(this Self&& self, bool scrollable = true) {
     // If an object is scrollable, it should also be clickable for touch scrolling.
-    return std::forward<Self>(self)
-        .clickable(scrollable)
-        .set_flag(LV_OBJ_FLAG_SCROLLABLE, scrollable);
+    lv_obj_set_clickable(self.lv_obj_, scrollable);
+    lv_obj_set_scrollable(self.lv_obj_, scrollable);
+    return std::forward<Self>(self);
   }
+  bool is_scrollable() const { return lv_obj_is_scrollable(lv_obj_); }
 
   template <typename Self>
   Self&& hidden(this Self&& self, bool hidden = true) {
-    return std::forward<Self>(self).set_flag(LV_OBJ_FLAG_HIDDEN, hidden);
+    lv_obj_set_hidden(self.lv_obj_, hidden);
+    return std::forward<Self>(self);
   }
-  bool is_hidden() const { return has_flag(LV_OBJ_FLAG_HIDDEN); }
+  bool is_hidden() const { return lv_obj_is_hidden(lv_obj_); }
 
   template <typename Self>
   Self&& clickable(this Self&& self, bool clickable = true) {
-    return std::forward<Self>(self).set_flag(LV_OBJ_FLAG_CLICKABLE, clickable);
+    lv_obj_set_clickable(self.lv_obj_, clickable);
+    return std::forward<Self>(self);
   }
+  bool is_clickable() const { return lv_obj_is_clickable(lv_obj_); }
 
   template <typename Self>
   Self&& disable(this Self&& self, bool disable = true) {
-    return std::forward<Self>(self).set_state(LV_STATE_DISABLED, disable);
+    lv_obj_set_disabled(self.lv_obj_, disable);
+    return std::forward<Self>(self);
   }
-  bool is_disabled() const { return has_state(LV_STATE_DISABLED); }
+  bool is_disabled() const { return lv_obj_is_disabled(lv_obj_); }
 
   template <typename Self>
   Self&& checked(this Self&& self, bool checked = true) {
-    return std::forward<Self>(self).set_state(LV_STATE_CHECKED, checked);
+    lv_obj_set_checked(self.lv_obj_, checked);
+    return std::forward<Self>(self);
   }
-  bool is_checked() const { return has_state(LV_STATE_CHECKED); }
+  bool is_checked() const { return lv_obj_is_checked(lv_obj_); }
 
   template <typename Self>
   Self&& floating(this Self&& self, bool enabled = true) {
-    return std::forward<Self>(self).set_flag(LV_OBJ_FLAG_FLOATING, enabled);
+    lv_obj_set_floating(self.lv_obj_, enabled);
+    return std::forward<Self>(self);
   }
+  bool is_floating() const { return lv_obj_is_floating(lv_obj_); }
 
   template <typename Self>
   Self&& overflow_visible(this Self&& self, bool enabled = true) {
-    return std::forward<Self>(self).set_flag(LV_OBJ_FLAG_OVERFLOW_VISIBLE, enabled);
+    lv_obj_set_overflow_visible(self.lv_obj_, enabled);
+    return std::forward<Self>(self);
+  }
+  bool is_overflow_visible() const { return lv_obj_is_overflow_visible(lv_obj_); }
+
+  template <typename Self>
+  Self&& press_lock(this Self&& self, bool enabled = true) {
+    lv_obj_set_press_lock(self.lv_obj_, enabled);
+    return std::forward<Self>(self);
+  }
+
+  template <typename Self>
+  Self&& adv_hittest(this Self&& self, bool enabled = true) {
+    lv_obj_set_adv_hittest(self.lv_obj_, enabled);
+    return std::forward<Self>(self);
+  }
+
+  template <typename Self>
+  Self&& event_bubble(this Self&& self, bool enabled = true) {
+    lv_obj_set_event_bubble(self.lv_obj_, enabled);
+    return std::forward<Self>(self);
+  }
+
+  template <typename Self>
+  Self&& ignore_layout(this Self&& self, bool enabled = true) {
+    lv_obj_set_ignore_layout(self.lv_obj_, enabled);
+    return std::forward<Self>(self);
   }
 
   // --- Sizing & Positioning (lv_obj_pos.h) ---
@@ -592,11 +614,7 @@ static_assert(sizeof(Obj) == sizeof(lv_obj_t*),
 namespace detail {
 inline void set_hidden_one(Obj& obj, bool hidden) {
   if (auto* lv = obj.get_lv_obj()) {
-    if (hidden) {
-      lv_obj_add_flag(lv, LV_OBJ_FLAG_HIDDEN);
-    } else {
-      lv_obj_remove_flag(lv, LV_OBJ_FLAG_HIDDEN);
-    }
+    lv_obj_set_hidden(lv, hidden);
   }
 }
 inline void set_hidden_one(Obj* obj, bool hidden) {

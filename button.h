@@ -25,7 +25,7 @@ class Button : public Obj {
 
   Button& label_static(const char* static_text) {
     lv_obj_t* lbl = ensure_label();
-    lv_obj_remove_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(lbl, false);
     lv_label_set_text_static(lbl, static_text);
     lv_obj_center(lbl);
     return *this;
@@ -33,7 +33,7 @@ class Button : public Obj {
 
   Button& label_str(const std::string& text) {
     lv_obj_t* lbl = ensure_label();
-    lv_obj_remove_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(lbl, false);
     lv_label_set_text(lbl, text.c_str());
     lv_obj_center(lbl);
     return *this;

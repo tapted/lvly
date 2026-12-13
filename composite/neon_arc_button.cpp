@@ -14,12 +14,12 @@ constexpr float RAD2DEG = 180.0f / std::numbers::pi_v<float>;
 
 void hide_user_data_event_cb(lv_event_t* e) {
   lv_obj_t* overlay = static_cast<lv_obj_t*>(lv_event_get_user_data(e));
-  lv_obj_add_flag(overlay, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(overlay, true);
 }
 
 void show_user_data_event_cb(lv_event_t* e) {
   lv_obj_t* overlay = static_cast<lv_obj_t*>(lv_event_get_user_data(e));
-  lv_obj_remove_flag(overlay, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(overlay, false);
 }
 }  // namespace
 
@@ -30,8 +30,8 @@ NeonArcButton& NeonArcButton::emplace(lv_obj_t* parent) {
   // The "Flash" overlay arc (hidden by default)
   flash_overlay_ = lv_arc_create(lv_obj());
   lv_obj_remove_style_all(flash_overlay_);
-  lv_obj_remove_flag(flash_overlay_, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(flash_overlay_, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_clickable(flash_overlay_, false);
+  lv_obj_set_hidden(flash_overlay_, true);
   lv_obj_align(flash_overlay_, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_arc_rounded(flash_overlay_, 0, LV_PART_MAIN);
 

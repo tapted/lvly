@@ -17,6 +17,7 @@
 #include "ui/composite/label_switch.h"
 #include "ui/composite/led_ring.h"
 #include "ui/composite/neon_arc_button.h"
+#include "ui/composite/page_menu.h"
 #include "ui/composite/slider_button.h"
 #include "ui/composite/spinbox.h"
 #include "ui/container.h"
@@ -60,6 +61,8 @@ static_assert(!std::is_copy_constructible_v<ui::NeonArcButton>);
 static_assert(!std::is_move_constructible_v<ui::NeonArcButton>);
 static_assert(!std::is_copy_constructible_v<ui::BevelArcButton>);
 static_assert(!std::is_move_constructible_v<ui::BevelArcButton>);
+static_assert(!std::is_copy_constructible_v<ui::PageMenu>);
+static_assert(!std::is_move_constructible_v<ui::PageMenu>);
 
 struct DestroyTracker {
   int* destroyed_count;
@@ -246,7 +249,7 @@ TEST_F(UiObjTest, DesignatedInitializerStylesAndLayout) {
 
 TEST_F(UiObjTest, ContainerAndScreenWidgets) {
   auto row = ui::Container::row(stage_, {.main = ui::FlexAlign::SpaceEvenly, .gap = 10});
-  EXPECT_FALSE(row.has_flag(LV_OBJ_FLAG_SCROLLABLE));
+  EXPECT_FALSE(row.is_scrollable());
   EXPECT_EQ(lv_obj_get_style_flex_flow(row.get_lv_obj(), LV_PART_MAIN), LV_FLEX_FLOW_ROW);
   EXPECT_EQ(lv_obj_get_style_pad_column(row.get_lv_obj(), LV_PART_MAIN), 10);
 
@@ -383,6 +386,28 @@ TEST_F(UiObjTest, CompositeWidgetsLifecycle) {
   EXPECT_TRUE(ring.is_hidden());
   ring.set_color(0x00FF00);
   EXPECT_FALSE(ring.is_hidden());
+
+  // PageMenu navigation
+  ui::PageMenu menu;
+  menu.emplace(stage_, {.anim_ms = 0});
+  auto p0 = menu.add_page("Audio", LV_SYMBOL_AUDIO, 0x00E676);
+  auto p1 = menu.add_page("Settings", LV_SYMBOL_SETTINGS, 0x4FC3F7);
+  ui::Button::create(p0).label_static("Tone");
+  ui::Button::create(p1).label_static("Reset");
+  EXPECT_EQ(menu.page_count(), 2u);
+  EXPECT_TRUE(menu.is_home());
+  EXPECT_TRUE(p0.is_hidden());
+  EXPECT_TRUE(p1.is_hidden());
+
+  menu.open_page(1);
+  EXPECT_FALSE(menu.is_home());
+  EXPECT_EQ(menu.active_page(), 1u);
+  EXPECT_TRUE(p0.is_hidden());
+  EXPECT_FALSE(p1.is_hidden());
+
+  menu.go_home();
+  EXPECT_TRUE(menu.is_home());
+  EXPECT_TRUE(p1.is_hidden());
 }
 
 }  // namespace

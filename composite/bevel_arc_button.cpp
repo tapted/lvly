@@ -12,7 +12,7 @@ BevelArcButton& BevelArcButton::emplace(lv_obj_t* parent, ArcMask mask) {
   fg_arc_ = lv_arc_create(lv_obj());
   lv_obj_remove_style_all(fg_arc_);
   lv_obj_align(fg_arc_, LV_ALIGN_CENTER, 0, 0);
-  lv_obj_remove_flag(fg_arc_, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(fg_arc_, false);
 
   if (mask_ == ArcMask::NO_MASK) {
     lv_obj_set_style_arc_opa(fg_arc_, LV_OPA_TRANSP, LV_PART_MAIN);

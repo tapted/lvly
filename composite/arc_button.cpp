@@ -68,10 +68,7 @@ void ArcButton::hit_test_event_cb(lv_event_t* e) {
 void ArcButton::init_arc(lv_obj_t* obj) {
   click_dsc_ = nullptr;
   set_lv_obj(obj);
-  remove_style_all()
-      .clickable(true)
-      .set_flag(LV_OBJ_FLAG_ADV_HITTEST, true)
-      .set_flag(LV_OBJ_FLAG_PRESS_LOCK, false);
+  remove_style_all().clickable(true).adv_hittest(true).press_lock(false);
   lv_obj_add_event_cb(lv_obj(), hit_test_event_cb, LV_EVENT_HIT_TEST, this);
 }
 

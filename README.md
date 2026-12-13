@@ -13,7 +13,7 @@ This document captures the architecture, lifetime rules, layout idioms, and API 
   - Containers & Screens: `object.{h,cpp}`, `container.{h,cpp}`, `screen.{h,cpp}`
   - 1:1 Widgets: `arc.{h,cpp}`, `bar.h`, `button.{h,cpp}`, `canvas.{h,cpp}`, `chart.h`, `checkbox.h`, `dropdown.h`, `image.{h,cpp}`, `label.{h,cpp}`, `led.h`, `line.h`, `qrcode.h`, `roller.{h,cpp}`, `slider.h`, `spinner.h`, `switch.h`, `table.{h,cpp}`
 - **`src/ui/composite/`** — Multi-widget / specialized composite components (all in `namespace ui`):
-  - General: `confirm_modal.{h,cpp}`, `label_switch.{h,cpp}`, `slider_button.{h,cpp}`, `spinbox.{h,cpp}`
+  - General: `confirm_modal.{h,cpp}`, `label_switch.{h,cpp}`, `page_menu.{h,cpp}`, `slider_button.{h,cpp}`, `spinbox.{h,cpp}`
   - Round-display: `arc_button.{h,cpp}`, `neon_arc_button.{h,cpp}`, `bevel_arc_button.{h,cpp}`, `led_ring.{h,cpp}`
 
 ---
@@ -33,7 +33,7 @@ All widgets inherit from `ui::Obj` (no CRTP `Obj<T>` split):
 | Category | Widgets | Construction | Copying / Moving |
 | :--- | :--- | :--- | :--- |
 | **Stateless / handle** | `Object`, `Container`, `Screen`, `Label`, `Button`, `Arc`, `Image`, `Roller`, `Switch`, `Slider`, `Bar`, `Checkbox`, `Dropdown`, `Spinner`, `Line`, `Led`, `Chart`, `QrCode`, `LedRing`, `SliderButton` | Value member + `.emplace(parent)`, **or** fire-and-forget `ui::Widget::create(parent)` | Copyable & movable (safe to capture by value in lambdas) |
-| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` only | Non-copyable, non-movable (guarantees `this` pointer stability for LVGL callbacks) |
+| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `PageMenu`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` only | Non-copyable, non-movable (guarantees `this` pointer stability for LVGL callbacks) |
 
 > **Why `::create(parent)` instead of a 1-arg constructor?**
 > Stateless handles are copyable, so a 1-arg `Object(const Obj& parent)` constructor would collide with the copy constructor `Object(const Object&)` whenever the parent is also an `ui::Object`. Using `.emplace(parent)` for members and `::create(parent)` for temporaries makes creation, wrapping (`Object::wrap(lv_obj)`), and handle copying unambiguous.

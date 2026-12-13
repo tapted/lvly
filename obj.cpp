@@ -5,14 +5,14 @@ namespace ui {
 // static
 void Obj::hide(std::initializer_list<Obj*> objects) {
   for (Obj* obj : objects) {
-    if (obj && obj->lv_obj_) lv_obj_add_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
+    if (obj && obj->lv_obj_) lv_obj_set_hidden(obj->lv_obj_, true);
   }
 }
 
 // static
 void Obj::show(std::initializer_list<Obj*> objects) {
   for (Obj* obj : objects) {
-    if (obj && obj->lv_obj_) lv_obj_remove_flag(obj->lv_obj_, LV_OBJ_FLAG_HIDDEN);
+    if (obj && obj->lv_obj_) lv_obj_set_hidden(obj->lv_obj_, false);
   }
 }
 

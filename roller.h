@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <lvgl.h>
 #include <string>
 #include <utility>
@@ -50,6 +51,10 @@ class Roller : public Obj {
     lv_roller_set_selected(lv_obj(), value, anim);
     return *this;
   }
+
+  // Advances the selection by `delta` (+N = next, -N = previous), wrapping when `wrap` is true
+  // or clamping to [0, option_count() - 1] when false. Returns true if the index changed.
+  bool step(int32_t delta, bool wrap = true, lv_anim_enable_t anim = LV_ANIM_ON);
 
   template <NullableEventCallback F>
   Roller& on_value_changed(F&& cb) {

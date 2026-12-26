@@ -1,15 +1,13 @@
 #include "ui/composite/arc_button.h"
 
+#if LV_USE_LABEL
+
 #include <cmath>
+#include <lvgl_private.h>
 #include <numbers>
 #include <ranges>
 
 #include "ui/label.h"
-
-struct _lv_hit_test_info_t {
-  const lv_point_t* point;
-  bool res;
-};
 
 namespace ui {
 namespace {
@@ -125,3 +123,5 @@ void ArcButton::set_radii(int32_t start, int32_t end) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_LABEL

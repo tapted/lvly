@@ -13,6 +13,8 @@
 
 #include "ui/obj.h"
 
+#if LV_USE_CANVAS
+
 namespace ui {
 
 class Canvas : public Obj {
@@ -106,3 +108,5 @@ class Canvas : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_CANVAS

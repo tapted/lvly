@@ -1,6 +1,6 @@
 #include "ui/composite/spinbox.h"
 
-#if LV_USE_SPINBOX
+#if LV_USE_SPINBOX && LV_USE_BUTTON && LV_USE_LABEL
 
 #include <algorithm>
 #include <cmath>
@@ -126,4 +126,4 @@ void Spinbox::sync_button_states() {
 
 }  // namespace ui
 
-#endif  // LV_USE_SPINBOX
+#endif  // LV_USE_SPINBOX && LV_USE_BUTTON && LV_USE_LABEL

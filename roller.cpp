@@ -1,5 +1,7 @@
 #include "ui/roller.h"
 
+#if LV_USE_ROLLER
+
 #include <algorithm>
 
 namespace ui {
@@ -26,3 +28,5 @@ bool Roller::step(int32_t delta, bool wrap, lv_anim_enable_t anim) {
   return true;
 }
 }  // namespace ui
+
+#endif  // LV_USE_ROLLER

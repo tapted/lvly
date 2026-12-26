@@ -1,5 +1,7 @@
 #include "ui/composite/confirm_modal.h"
 
+#if LV_USE_BUTTON && LV_USE_LABEL
+
 namespace ui {
 
 ConfirmModal& ConfirmModal::emplace(const ConfirmModalConfig& config) {
@@ -46,3 +48,5 @@ ConfirmModal& ConfirmModal::hide() {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_BUTTON && LV_USE_LABEL

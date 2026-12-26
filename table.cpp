@@ -1,5 +1,7 @@
 #include "ui/table.h"
 
+#if LV_USE_TABLE
+
 namespace ui {
 
 Table& Table::emplace(lv_obj_t* parent) {
@@ -81,3 +83,5 @@ Table& Table::set_cell_strings(const std::vector<std::string>& cells) {
   return *this;
 }
 }  // namespace ui
+
+#endif  // LV_USE_TABLE

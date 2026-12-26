@@ -1,5 +1,7 @@
 #include "ui/composite/neon_arc_button.h"
 
+#if LV_USE_ARC && LV_USE_CANVAS && LV_USE_LABEL
+
 #include <cmath>
 #include <numbers>
 
@@ -164,3 +166,5 @@ void NeonArcButton::render_to_canvas(Canvas* canvas, bool fill_black) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_ARC && LV_USE_CANVAS && LV_USE_LABEL

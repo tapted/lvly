@@ -1,5 +1,7 @@
 #include "ui/composite/label_switch.h"
 
+#if LV_USE_LABEL && LV_USE_SWITCH
+
 namespace ui {
 
 LabelSwitch& LabelSwitch::emplace(lv_obj_t* parent) {
@@ -68,3 +70,5 @@ void LabelSwitch::update_label() {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_LABEL && LV_USE_SWITCH

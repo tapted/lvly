@@ -7,6 +7,8 @@
 
 #include "ui/obj.h"
 
+#if LV_USE_ROLLER
+
 namespace ui {
 
 class Roller : public Obj {
@@ -68,3 +70,5 @@ class Roller : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_ROLLER

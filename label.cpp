@@ -1,5 +1,7 @@
 #include "ui/label.h"
 
+#if LV_USE_LABEL
+
 #include <cstdarg>
 
 namespace ui {
@@ -18,3 +20,5 @@ Label& Label::text_fmt(const char* format, ...) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_LABEL

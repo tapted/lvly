@@ -1,11 +1,13 @@
 #pragma once
 
-#include <functional>
+#include <concepts>
 #include <lvgl.h>
 #include <string>
 #include <utility>
 
 #include "ui/obj.h"
+
+#if LV_USE_BUTTON && LV_USE_LABEL
 
 namespace ui {
 
@@ -48,10 +50,11 @@ class Button : public Obj {
     return *this;
   }
 
-  template <class Dispatcher>
-  Button& on_click(Dispatcher& dispatcher, std::function<void()> action) {
-    return on_click(
-        [this, &dispatcher, action = std::move(action)] { dispatcher.dispatch(this, action); });
+  template <class Dispatcher, std::invocable F>
+  Button& on_click(Dispatcher& dispatcher, F&& action) {
+    return on_click([this, &dispatcher, action = std::forward<F>(action)]() mutable {
+      dispatcher.dispatch(this, action);
+    });
   }
 
  private:
@@ -67,3 +70,5 @@ class Button : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_BUTTON && LV_USE_LABEL

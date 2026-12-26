@@ -1,5 +1,7 @@
 #include "ui/canvas.h"
 
+#if LV_USE_CANVAS
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -523,3 +525,5 @@ void Canvas::restore_pixels_16(std::span<const SavedPixel> saved) {
 #undef UI_CANVAS_HOT_OPTIMIZE
 
 }  // namespace ui
+
+#endif  // LV_USE_CANVAS

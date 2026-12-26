@@ -1,5 +1,7 @@
 #include "ui/image.h"
 
+#if LV_USE_IMAGE
+
 namespace ui {
 
 Image& Image::emplace(lv_obj_t* parent) {
@@ -8,3 +10,5 @@ Image& Image::emplace(lv_obj_t* parent) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_IMAGE

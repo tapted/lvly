@@ -5,6 +5,8 @@
 
 #include "ui/obj.h"
 
+#if LV_USE_LABEL
+
 namespace ui {
 
 class Label : public Obj {
@@ -80,3 +82,5 @@ class Label : public Obj {
 static_assert(sizeof(Label) == sizeof(lv_obj_t*));
 
 }  // namespace ui
+
+#endif  // LV_USE_LABEL

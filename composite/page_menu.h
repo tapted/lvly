@@ -9,6 +9,8 @@
 #include "ui/label.h"
 #include "ui/obj.h"
 
+#if LV_USE_BUTTON && LV_USE_LABEL
+
 namespace ui {
 
 struct PageMenuConfig {
@@ -69,3 +71,5 @@ class PageMenu : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_BUTTON && LV_USE_LABEL

@@ -1,5 +1,7 @@
 #include "ui/button.h"
 
+#if LV_USE_BUTTON && LV_USE_LABEL
+
 namespace ui {
 
 Button& Button::emplace(lv_obj_t* parent) {
@@ -11,3 +13,5 @@ Button& Button::emplace(lv_obj_t* parent) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_BUTTON && LV_USE_LABEL

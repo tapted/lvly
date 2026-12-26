@@ -3,7 +3,7 @@
 #include "ui/button.h"
 #include "ui/obj.h"
 
-#if LV_USE_SPINBOX
+#if LV_USE_SPINBOX && LV_USE_BUTTON && LV_USE_LABEL
 
 namespace ui {
 
@@ -89,4 +89,4 @@ class Spinbox : public Obj {
 
 }  // namespace ui
 
-#endif  // LV_USE_SPINBOX
+#endif  // LV_USE_SPINBOX && LV_USE_BUTTON && LV_USE_LABEL

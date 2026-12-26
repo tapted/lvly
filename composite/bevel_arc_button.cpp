@@ -1,5 +1,7 @@
 #include "ui/composite/bevel_arc_button.h"
 
+#if LV_USE_ARC && LV_USE_LABEL
+
 namespace ui {
 
 BevelArcButton& BevelArcButton::emplace(lv_obj_t* parent, ArcMask mask) {
@@ -96,3 +98,5 @@ void BevelArcButton::on_clicked() {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_ARC && LV_USE_LABEL

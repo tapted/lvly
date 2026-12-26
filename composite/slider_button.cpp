@@ -1,5 +1,7 @@
 #include "ui/composite/slider_button.h"
 
+#if LV_USE_SLIDER && LV_USE_LABEL
+
 namespace ui {
 namespace {
 constexpr uint32_t KNOB_DEFAULT_COLOR = 0x0A84FF;  // iOS System Blue
@@ -83,3 +85,5 @@ SliderButton& SliderButton::label(const std::string& text) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_SLIDER && LV_USE_LABEL

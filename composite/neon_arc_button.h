@@ -2,6 +2,8 @@
 
 #include "ui/composite/arc_button.h"
 
+#if LV_USE_ARC && LV_USE_CANVAS && LV_USE_LABEL
+
 namespace ui {
 class Canvas;
 
@@ -31,3 +33,5 @@ class NeonArcButton : public ArcButton {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_ARC && LV_USE_CANVAS && LV_USE_LABEL

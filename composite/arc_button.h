@@ -6,6 +6,8 @@
 #include "ui/container.h"
 #include "ui/obj.h"
 
+#if LV_USE_LABEL
+
 namespace ui {
 
 class ArcButton : public Obj {
@@ -109,3 +111,5 @@ class ArcButton : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_LABEL

@@ -6,6 +6,8 @@
 #include "ui/obj.h"
 #include "ui/switch.h"
 
+#if LV_USE_LABEL && LV_USE_SWITCH
+
 namespace ui {
 
 class LabelSwitch : public Obj {
@@ -48,3 +50,5 @@ class LabelSwitch : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_LABEL && LV_USE_SWITCH

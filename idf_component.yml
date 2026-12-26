@@ -1,0 +1,5 @@
+version: "0.1.0"
+description: "Modern C++26 zero-overhead value-handle wrapper library for LVGL v9.6+"
+dependencies:
+  lvgl/lvgl: "^9.6.0"
+  idf: ">=5.4"

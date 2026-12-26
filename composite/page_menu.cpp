@@ -1,5 +1,7 @@
 #include "ui/composite/page_menu.h"
 
+#if LV_USE_BUTTON && LV_USE_LABEL
+
 namespace ui {
 
 PageMenu& PageMenu::emplace(lv_obj_t* parent, PageMenuConfig cfg) {
@@ -138,3 +140,5 @@ PageMenu& PageMenu::go_home() {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_BUTTON && LV_USE_LABEL

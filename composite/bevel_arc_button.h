@@ -2,6 +2,8 @@
 
 #include "ui/composite/arc_button.h"
 
+#if LV_USE_ARC && LV_USE_LABEL
+
 namespace ui {
 
 enum class ArcMask {
@@ -30,3 +32,5 @@ class BevelArcButton : public ArcButton {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_ARC && LV_USE_LABEL

@@ -12,6 +12,8 @@
 
 #include "ui/obj.h"
 
+#if LV_USE_TABLE
+
 namespace ui {
 
 enum class TableWrapMode : uint8_t { Standard, ColumnReverseWrap };
@@ -117,9 +119,9 @@ class Table : public Obj {
   }
 
   template <typename Range, typename ItemType = typename Range::value_type>
-  Table& data(const Range& items, std::format_string<ItemType> format_str) {
+  Table& data(const Range& items, std::format_string<const ItemType&> format_str) {
     return data_mapped(items,
-                       [format_str](const auto& item) { return std::format(format_str, item); });
+                       [format_str](const ItemType& item) { return std::format(format_str, item); });
   }
 
   template <typename Range>
@@ -140,3 +142,5 @@ class Table : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_TABLE

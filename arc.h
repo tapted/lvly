@@ -6,6 +6,8 @@
 
 #include "ui/obj.h"
 
+#if LV_USE_ARC
+
 namespace ui {
 
 class Arc : public Obj {
@@ -123,3 +125,5 @@ class Arc : public Obj {
 };
 
 }  // namespace ui
+
+#endif  // LV_USE_ARC

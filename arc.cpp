@@ -1,5 +1,7 @@
 #include "ui/arc.h"
 
+#if LV_USE_ARC
+
 namespace ui {
 
 Arc& Arc::emplace(lv_obj_t* parent) {
@@ -10,3 +12,5 @@ Arc& Arc::emplace(lv_obj_t* parent) {
 }
 
 }  // namespace ui
+
+#endif  // LV_USE_ARC

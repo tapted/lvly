@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <functional>
 #include <type_traits>
 #include <utility>
 
@@ -33,27 +32,6 @@ concept SmallInlineFunctor =
     std::is_trivially_copyable_v<F> && std::is_trivially_destructible_v<F> &&
     sizeof(F) <= sizeof(void*) && alignof(F) <= alignof(void*);
 
-class FlexCallback {
- public:
-  std::function<void(lv_event_t*)> func;
-
-  FlexCallback() = default;
-  FlexCallback(std::nullptr_t) {}
-
-  template <typename F>
-    requires(!std::same_as<std::decay_t<F>, FlexCallback> && EventCallbackWithArg<F>)
-  FlexCallback(F&& f) : func(std::forward<F>(f)) {}
-
-  template <typename F>
-    requires(!std::same_as<std::decay_t<F>, FlexCallback> && EventCallbackVoid<F>)
-  FlexCallback(F&& f) : func([fn = std::forward<F>(f)](lv_event_t*) mutable { fn(); }) {}
-
-  explicit operator bool() const { return static_cast<bool>(func); }
-  void operator()(lv_event_t* e) const {
-    if (func) func(e);
-  }
-};
-
 namespace detail {
 
 template <typename F>
@@ -70,7 +48,7 @@ inline bool is_empty_callback(const F& fn) {
   using DecayF = std::decay_t<F>;
   if constexpr (std::same_as<DecayF, std::nullptr_t>) {
     return true;
-  } else if constexpr (std::is_pointer_v<DecayF> || std::same_as<DecayF, FlexCallback>) {
+  } else if constexpr (std::is_pointer_v<DecayF>) {
     return !fn;
   } else if constexpr (requires {
                          typename DecayF::result_type;

@@ -5,6 +5,8 @@
 
 #include "ui/obj.h"
 
+#if LV_USE_IMAGE
+
 namespace ui {
 
 class Image : public Obj {
@@ -81,3 +83,5 @@ class Image : public Obj {
 static_assert(sizeof(Image) == sizeof(lv_obj_t*));
 
 }  // namespace ui
+
+#endif  // LV_USE_IMAGE

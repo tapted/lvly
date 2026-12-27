@@ -92,11 +92,7 @@ Canvas& Canvas::emplace(lv_obj_t* parent) {
   return *this;
 }
 
-#if LVLY_HAS_ESP_HEAP_CAPS
 void Canvas::init(int32_t width, int32_t height, ColorMode mode, uint32_t caps) {
-#else
-void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
-#endif
   if (canvas_buffer_) {
     lv_obj_remove_event_cb(lv_obj(), free_canvas_buffer);
     free_canvas_mem(canvas_buffer_);
@@ -122,6 +118,7 @@ void Canvas::init(int32_t width, int32_t height, ColorMode mode) {
 #if LVLY_HAS_ESP_HEAP_CAPS
   canvas_buffer_ = static_cast<uint8_t*>(heap_caps_malloc(buffer_size_, caps));
 #else
+  (void)caps;
   canvas_buffer_ = static_cast<uint8_t*>(std::malloc(buffer_size_));
 #endif
   lv_canvas_set_buffer(lv_obj(), canvas_buffer_, width, height, color_format);

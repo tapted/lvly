@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <span>
 
-#if __has_include(<esp_heap_caps.h>)
+#if defined(ESP_PLATFORM)
 #include <esp_heap_caps.h>
 #define LVLY_HAS_ESP_HEAP_CAPS 1
 #else
@@ -71,11 +71,12 @@ class Canvas : public Obj {
   }
 
 #if LVLY_HAS_ESP_HEAP_CAPS
-  void init(int32_t width, int32_t height, ColorMode mode = NORMAL,
-            uint32_t caps = MALLOC_CAP_SPIRAM);
+  static constexpr uint32_t kDefaultAllocCaps = MALLOC_CAP_SPIRAM;
 #else
-  void init(int32_t width, int32_t height, ColorMode mode = NORMAL);
+  static constexpr uint32_t kDefaultAllocCaps = 0;
 #endif
+  void init(int32_t width, int32_t height, ColorMode mode = NORMAL,
+            uint32_t caps = kDefaultAllocCaps);
 
   struct SavedPixel {
     uint32_t index;

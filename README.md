@@ -1,165 +1,226 @@
-# `lvly` — C++26 Value-Handle Wrapper Library for LVGL v9.6+
+# `lvly`
 
-This document captures the architecture, lifetime rules, layout idioms, and API reference for the standalone C++26 wrapper library around LVGL v9 in `src/lvly/`.
+**Modern C++26 zero-overhead value-handle wrappers for LVGL v9.6+.**
 
-`src/lvly/` has **zero application dependencies** (it includes `<lvgl.h>` directly and guards optional LVGL widgets with `#if LV_USE_*` and ESP-IDF PSRAM allocation with `#if __has_include(<esp_heap_caps.h>)`), and works both as an ESP-IDF component and as a standalone CMake static library (`lvly::lvly`).
+![C++26](https://img.shields.io/badge/C%2B%2B-26-blue?logo=cplusplus)
+![LVGL](https://img.shields.io/badge/LVGL-v9.6%2B-orange)
+![ESP-IDF](https://img.shields.io/badge/ESP--IDF-5.4%2B-E7352C?logo=espressif)
+![Dependencies](https://img.shields.io/badge/dependencies-LVGL%20only-brightgreen)
 
----
+`lvly` turns verbose, repetitive LVGL C boilerplate into concise, type-safe, fluent C++26 — **without paying for heap wrappers, vtables, `std::function`, or per-widget delete hooks**. Every core handle is literally the size of a single `lv_obj_t*` (`4 bytes` on 32-bit MCUs), every style/layout struct inlines down to the exact `lv_obj_set_style_*` calls you use, and `[this]` event lambdas pack directly into LVGL's `void* user_data` with **zero heap allocations**.
 
-## 1. Directory Organization
-
-- **`src/lvly/`** — Core primitives + 1:1 LVGL widget wrappers:
-  - Core: `types.h`, `callback.h`, `obj.{h,cpp}`, `delayed_event.{h,cpp}`
-  - Containers & Screens: `object.{h,cpp}`, `container.{h,cpp}`, `screen.{h,cpp}`
-  - 1:1 Widgets: `arc.{h,cpp}`, `bar.h`, `button.{h,cpp}`, `canvas.{h,cpp}`, `chart.h`, `checkbox.h`, `dropdown.h`, `image.{h,cpp}`, `label.{h,cpp}`, `led.h`, `line.h`, `qrcode.h`, `roller.{h,cpp}`, `slider.h`, `spinner.h`, `switch.h`, `table.{h,cpp}`
-- **`src/lvly/composite/`** — Multi-widget / specialized composite components (all in `namespace lvly`):
-  - General: `confirm_modal.{h,cpp}`, `label_switch.{h,cpp}`, `page_menu.{h,cpp}`, `slider_button.{h,cpp}`, `spinbox.{h,cpp}`
-  - Round-display: `arc_button.{h,cpp}`, `neon_arc_button.{h,cpp}`, `bevel_arc_button.{h,cpp}`, `led_ring.{h,cpp}`
+Designed for resource-constrained microcontrollers (like ESP32-S3) and host/desktop simulators alike, `lvly` works out of the box as both an **ESP-IDF component** and a **standalone CMake static library** (`lvly::lvly`), with a headless GoogleTest suite that runs in under a second with **no SDL2 required**.
 
 ---
 
-## 2. Core Architecture: Non-Owning Value Handles + Deducing `this`
+## At a Glance: `lvly` vs. Raw LVGL C
 
-All widgets inherit from `lvly::Obj` (no CRTP `Obj<T>` split):
+Building a styled flex panel with a title, a rounded button with border/shadow and a member click handler, and a caption:
 
-- **4-byte non-owning handle:** `Obj` holds only `lv_obj_t* lv_obj_ = nullptr;` — no `virtual` destructor, no `new`, and no per-object `LV_EVENT_DELETE` hook.
-- **Exact-type fluent chaining (C++26 deducing `this`):** Methods on `Obj` (and `ArcButton`) use explicit object parameters (`template <typename Self> Self&& ...(this Self&& self, ...)`), so chaining base methods on multi-level derived types like `Container : Object` or `NeonArcButton : ArcButton` preserves the exact derived type.
-- **LVGL owns widget deletion:** Deleting a parent `lv_obj_t*` (or transitioning screens via `Screen::load_anim(..., auto_del = true)`) recursively deletes all child LVGL widgets. Destroying a C++ wrapper does **not** delete its underlying `lv_obj_t*`.
-- **Explicit mid-screen teardown:** Call `.destroy()` to delete an LVGL object (and its children) and null the handle (`bool(widget) == false`), or `.detach()` to clear the C++ handle after a parent wiped its children.
-- **Escape hatch:** `get_lv_obj()` returns the underlying `lv_obj_t*` for any LVGL API not wrapped directly.
+### With `lvly` (C++26)
+
+```cpp
+#include "lvly/button.h"
+#include "lvly/container.h"
+#include "lvly/label.h"
+
+void MyScreen::build(lv_obj_t* parent) {
+  using namespace lvly::literals;
+
+  root_.emplace(parent).fill_parent().flex_column({.gap = 12}).pad({.hor = 20, .ver = 16});
+
+  title_.emplace(root_)
+      .text_static("Ready to Launch")
+      .text_color(0x00E676);
+
+  start_btn_.emplace(root_)
+      .label_static("Start")
+      .size(80_pct, 48)
+      .bg_color(0x4682B4)
+      .radius(12)
+      .border({.width = 2, .color = 0xFFFFFF, .opa = 0.5f})
+      .shadow({.width = 12, .color = 0x000000, .opa = 0.4f, .ofs_y = 4})
+      .on_click([this] { start(); });
+
+  // Fire-and-forget child: zero heap wrapper, owned by LVGL's parent tree
+  lvly::Label::create(root_).text_static("Tap to begin").text_color(0x8A94A6);
+}
+```
+
+### Equivalent Raw LVGL C
+
+```c
+static void on_start_clicked(lv_event_t* e) {
+  auto* self = static_cast<MyScreen*>(lv_event_get_user_data(e));
+  self->start();
+}
+
+void MyScreen::build(lv_obj_t* parent) {
+  root_ = lv_obj_create(parent);
+  lv_obj_remove_style_all(root_);
+  lv_obj_set_scrollable(root_, false);
+  lv_obj_set_clickable(root_, false);
+  lv_obj_set_size(root_, LV_PCT(100), LV_PCT(100));
+  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(root_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_gap(root_, 12, 0);
+  lv_obj_set_style_pad_hor(root_, 20, 0);
+  lv_obj_set_style_pad_ver(root_, 16, 0);
+
+  title_ = lv_label_create(root_);
+  lv_label_set_text_static(title_, "Ready to Launch");
+  lv_obj_set_style_text_color(title_, lv_color_hex(0x00E676), 0);
+
+  start_btn_ = lv_button_create(root_);
+  lv_obj_set_size(start_btn_, LV_PCT(80), 48);
+  lv_obj_set_style_bg_color(start_btn_, lv_color_hex(0x4682B4), 0);
+  lv_obj_set_style_radius(start_btn_, 12, 0);
+  lv_obj_set_style_border_width(start_btn_, 2, 0);
+  lv_obj_set_style_border_color(start_btn_, lv_color_hex(0xFFFFFF), 0);
+  lv_obj_set_style_border_opa(start_btn_, LV_OPA_50, 0);
+  lv_obj_set_style_shadow_width(start_btn_, 12, 0);
+  lv_obj_set_style_shadow_color(start_btn_, lv_color_hex(0x000000), 0);
+  lv_obj_set_style_shadow_opa(start_btn_, LV_OPA_40, 0);
+  lv_obj_set_style_shadow_offset_y(start_btn_, 4, 0);
+  lv_obj_t* btn_lbl = lv_label_create(start_btn_);
+  lv_label_set_text_static(btn_lbl, "Start");
+  lv_obj_center(btn_lbl);
+  lv_obj_add_event_cb(start_btn_, on_start_clicked, LV_EVENT_CLICKED, this);
+
+  lv_obj_t* caption = lv_label_create(root_);
+  lv_label_set_text_static(caption, "Tap to begin");
+  lv_obj_set_style_text_color(caption, lv_color_hex(0x8A94A6), 0);
+}
+```
+
+Both compile down to the **exact same LVGL calls** — `start_btn_.on_click([this] { start(); })` packs `this` straight into `user_data` with a static C trampoline, attaching zero extra delete hooks and allocating zero bytes on the heap.
+
+---
+
+## Key Features
+
+- **4-Byte Non-Owning Handles:** `sizeof(lvly::Obj) == sizeof(lv_obj_t*)`. No `virtual` destructor, no `new`/`std::unique_ptr` wrapper objects, and no per-widget `LV_EVENT_DELETE` bookkeeping. LVGL's parent tree owns deletion.
+- **C++26 Deducing `this` Fluent Chaining:** Every base method on `lvly::Obj` preserves the exact derived widget type — even across multi-level hierarchies (`Container : Object`, `NeonArcButton : ArcButton`) — without CRTP boilerplate.
+- **Two-Tier Zero-Alloc Event Callbacks:** Captureless lambdas (`[]`) and pointer-sized trivially-copyable functors (`[this]`) pack directly into LVGL's `void* user_data` via `std::bit_cast`. Larger captures transparently fall back to an LVGL-owned, re-entrancy-safe heap node freed automatically on `LV_EVENT_DELETE` or handler replacement.
+- **Designated-Initializer Style & Layout Configs:** Compact, readable `pad(...)`, `margin(...)`, `flex_row(...)`, `flex_column(...)`, `border(...)`, `outline(...)`, `shadow(...)`, and `transform(...)` structs with `lvly::Color`, `lvly::Opa`, `lvly::Content`, `lvly::Full`, and `80_pct` literals.
+- **Modular & Strippable (`#if LV_USE_*`):** Every widget header and translation unit is guarded by its `LV_USE_*` config macro, so disabled LVGL widgets compile away completely.
+- **Zero External Dependencies:** Depends only on LVGL v9.6+ (with optional `esp_heap_caps.h` PSRAM support automatically enabled under `ESP_PLATFORM`).
+- **Escape Hatch Everywhere:** `widget.get_lv_obj()` returns the underlying `lv_obj_t*` whenever you want to call an unwrapped LVGL API directly.
+
+---
+
+## Widget Catalog
+
+### Core (`src/lvly/`)
+| Header | Class / Utility | Purpose |
+| :--- | :--- | :--- |
+| `lvly/obj.h` | `Obj`, `hide(...)`, `show(...)` | 4-byte base handle, styles, layout, flags, events, tree & `children()` range |
+| `lvly/types.h` | `Color`, `Opa`, `Edges`, `FlexPreset`, `BorderConfig`, `ShadowConfig`, `TransformConfig`, `lvly::literals` | Zero-overhead value types and designated-initializer configs |
+| `lvly/callback.h` | `EventCallback`, `NullableEventCallback` | Two-tier zero-alloc / re-entrancy-safe LVGL event callback packing |
+| `lvly/object.h` | `Object` | Base `lv_obj` widget (`create`, `emplace`, `wrap`) |
+| `lvly/container.h` | `Container` | Transparent, non-scrollable `Object` defaulting to `Content × Content`, plus `Container::row` / `Container::column` |
+| `lvly/screen.h` | `Screen` | Top-level screen handle (`create`, `active`, `load`, `load_anim`) |
+| `lvly/delayed_event.h` | `DelayedEvent` | RAII one-shot LVGL timer (`set`, `restart`, `clear`, `run_once`) |
+
+### 1:1 LVGL Widgets (`src/lvly/`)
+`Arc` · `Bar` · `Button` · `Canvas` (with `Canvas::Layer` RAII + fast 16-bit/L8 pixel primitives & save/restore) · `Chart` (`ChartSeries`) · `Checkbox` · `Dropdown` · `Image` · `Label` · `Led` · `Line` · `QrCode` · `Roller` (with `step()` wrap/clamp) · `Slider` · `Spinner` · `Switch` · `Table` (with `std::format` `data()` & column-wrap helpers)
+
+### Composite Widgets (`src/lvly/composite/`)
+| Header | Class | Description |
+| :--- | :--- | :--- |
+| `confirm_modal.h` | `ConfirmModal` | Full-screen dimmed confirmation overlay with auto-hide confirm/cancel callbacks |
+| `label_switch.h` | `LabelSwitch` | Tappable labeled toggle row with `on_change` |
+| `page_menu.h` | `PageMenu` | Multi-page navigation menu with styled nav cards and high-contrast back pill (modern replacement for deprecated `lv_menu`) |
+| `slider_button.h` | `SliderButton` | Slide-to-unlock button preventing accidental taps |
+| `spinbox.h` | `Spinbox` | Numeric stepper with `+/-` and `×10`/`÷10` digit-shift buttons, range clamping, and auto-sizing |
+| `arc_button.h` | `ArcButton` | Round-display radial sector button base with custom polar `LV_EVENT_HIT_TEST` |
+| `neon_arc_button.h` | `NeonArcButton` | Glowing arc button rendered to a shared `Canvas` with press flash overlay |
+| `bevel_arc_button.h` | `BevelArcButton` | Beveled/masked arc button with press animation |
+| `led_ring.h` | `LedRing` | Circular perimeter indicator ring for round displays |
+
+---
+
+## Architecture & Lifetime Model
+
+- **LVGL owns widget deletion:** Deleting a parent `lv_obj_t*` (or loading a new screen with `auto_del = true`) recursively deletes all children. Destroying a C++ wrapper does **not** delete its underlying `lv_obj_t*`.
+- **Mid-screen teardown:** Call `.destroy()` to delete an LVGL object (and its children) and null the handle (`bool(w) == false`), or `.detach()` to clear a handle after its parent cleared its children.
+- **Visibility helpers:** `lvly::hide(a, &b, c)` and `lvly::show(a, b)` accept any mix of `Obj&`, `Obj*`, `nullptr`, and detached handles.
 
 ### Stateless vs. Stateful Widgets
 
-| Category | Widgets | Construction | Copying / Moving |
+| Category | Widgets | Construction | Copy / Move |
 | :--- | :--- | :--- | :--- |
-| **Stateless / handle** | `Object`, `Container`, `Screen`, `Label`, `Button`, `Arc`, `Image`, `Roller`, `Switch`, `Slider`, `Bar`, `Checkbox`, `Dropdown`, `Spinner`, `Line`, `Led`, `Chart`, `QrCode`, `LedRing`, `SliderButton` | Value member + `.emplace(parent)`, **or** fire-and-forget `lvly::Widget::create(parent)` | Copyable & movable (safe to capture by value in lambdas) |
-| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `PageMenu`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` only | Non-copyable, non-movable (guarantees `this` pointer stability for LVGL callbacks) |
+| **Stateless handle** | `Object`, `Container`, `Screen`, `Label`, `Button`, `Arc`, `Image`, `Roller`, `Switch`, `Slider`, `Bar`, `Checkbox`, `Dropdown`, `Spinner`, `Line`, `Led`, `Chart`, `QrCode`, `LedRing`, `SliderButton` | Value member + `.emplace(parent)`, **or** fire-and-forget `lvly::Widget::create(parent)` | Copyable & movable (safe to capture by value in lambdas) |
+| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `PageMenu`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` | Non-copyable, non-movable (guarantees `this` stability for LVGL callbacks) |
 
 > **Why `::create(parent)` instead of a 1-arg constructor?**
-> Stateless handles are copyable, so a 1-arg `Object(const Obj& parent)` constructor would collide with the copy constructor `Object(const Object&)` whenever the parent is also an `lvly::Object`. Using `.emplace(parent)` for members and `::create(parent)` for temporaries makes creation, wrapping (`Object::wrap(lv_obj)`), and handle copying unambiguous.
+> Stateless handles are copyable, so a 1-arg `Object(const Obj& parent)` constructor would collide with the copy constructor `Object(const Object&)` whenever the parent is also an `lvly::Object`. Using `.emplace(parent)` for members, `::create(parent)` for fire-and-forget children, and `Object::wrap(lv_obj)` for existing pointers keeps every intent unambiguous.
 
 ---
 
-## 3. Modern C++26 Styling & Layout Idioms (`lvly/types.h`)
+## Two-Tier Event Management
 
-Instead of dozens of flat setters (`pad_left`, `border_width`, `flex_flow`, `flex_align`), `lvly::Obj` uses value types and designated-initializer config structs (zero overhead — every struct compiles down to the exact `lv_obj_set_style_*` calls for the fields you populate):
-
-- **Value types:**
-  - `lvly::Color` — implicitly accepts `uint32_t` hex (`0xFF8800`) or `lv_color_t`.
-  - `lvly::Opa` — implicitly accepts `lv_opa_t` (`LV_OPA_70`), `int` (`0..255`), or `float`/`double` (`0.0f..1.0f`).
-  - Size helpers: `lvly::Content` (`LV_SIZE_CONTENT`), `lvly::Full` (`LV_PCT(100)`), `lvly::pct(n)`, and `using namespace lvly::literals; 80_pct`.
-- **Designated-initializer configs:**
-  - `pad(int32_t all)` / `pad(Edges{.all, .hor, .ver, .top, .right, .bottom, .left})`
-  - `margin(int32_t all)` / `margin(Edges{...})`
-  - `flex(FlexConfig{.flow, .main, .cross, .track, .gap, .row_gap, .col_gap})`
-  - `flex_row(FlexPreset{.main, .cross, .track, .gap, .row_gap, .col_gap, .wrap, .reverse})`
-  - `flex_column(FlexPreset{...})`
-  - `border(BorderConfig{.width, .color, .opa, .side})` + fast `border_color(Color)`
-  - `outline(OutlineConfig{.width, .color, .opa, .pad})`
-  - `shadow(ShadowConfig{.width, .color, .opa, .spread, .ofs_x, .ofs_y})`
-  - `transform(TransformConfig{.rotation, .scale, .scale_x, .scale_y, .pivot_x, .pivot_y, .translate_x, .translate_y})`
-- **Clean transparent layout wrapper (`lvly::Container`):**
-  Inherits `lvly::Object`, calls `remove_style_all().scrollable(false)` and defaults to `size(lvly::Content, lvly::Content)`. Provides `Container::row(parent, preset)` and `Container::column(parent, preset)` shortcuts.
-
-### Example
-
-```cpp
-#include "ui/button.h"
-#include "ui/container.h"
-#include "ui/label.h"
-#include "ui/composite/spinbox.h"
-
-// Header members:
-lvly::Container root_;
-lvly::Label title_;
-lvly::Button start_btn_;
-lvly::Spinbox amount_;
-
-// Setup:
-root_.emplace(parent_screen).fill_parent().flex_column({.gap = 8});
-
-title_.emplace(root_)
-    .text_static("Ready")
-    .text_color(0x00FF00)
-    .margin({.top = 12, .bottom = 4});
-
-auto row = lvly::Container::row(root_, {.main = lvly::FlexAlign::SpaceEvenly, .gap = 10})
-               .width(lvly::Full)
-               .pad({.hor = 16, .ver = 6});
-
-start_btn_.emplace(row)
-    .label_static("Start")
-    .size(140, 48)
-    .bg_color(0x4682B4)
-    .border({.width = 2, .color = 0xFFFFFF, .opa = 0.5f})
-    .on_click([this] { start(); });
-
-amount_.emplace(root_).size(300, 60, 40).range(0, 1000).step(10).value(50);
-```
-
-### Visibility Helpers
-
-```cpp
-lvly::hide(welcome_menu_, back_btn_);
-lvly::show(action_container_);
-```
-
----
-
-## 4. Two-Tier Event Management
-
-`Obj::on_event(filter, fn)` and single-slot helpers (`Button::on_click`, `Arc::on_value_changed`, `Switch::on_value_changed`, `Slider::on_value_changed`, `Checkbox::on_value_changed`, `Dropdown::on_value_changed`, `Roller::on_value_changed`, `Table::on_value_changed`, `SliderButton::on_click`, `ArcButton::on_click`, `LabelSwitch::on_change`) automatically choose the lowest-overhead storage at compile time:
+`Obj::on_event(filter, fn)` and single-slot helpers (`Button::on_click`, `Switch::on_value_changed`, `Roller::on_value_changed`, etc.) pick the cheapest storage automatically at compile time:
 
 1. **Zero-allocation fast path (`0` heap, `0` `std::function`, `0` `LV_EVENT_DELETE`):**
    - Captureless lambdas (`[] { ... }`) use a static C thunk with `user_data = nullptr`.
-   - Trivially-copyable, trivially-destructible functors with `sizeof(F) <= sizeof(void*)` (including `[this] { ... }` on both 32-bit ESP32-S3 and 64-bit desktop) are packed directly into LVGL's `void* user_data` via `std::bit_cast`.
+   - Trivially-copyable, trivially-destructible functors with `sizeof(F) <= sizeof(void*)` (such as `[this] { ... }`) are packed directly into LVGL's `void* user_data` via `std::bit_cast`.
 2. **LVGL-owned heap fallback:**
-   - Larger captures (e.g., `[this, hex]`, `[this, dead_puck]`) or non-trivial types (`std::function`) allocate a typed `HeapCallbackNode<F>` and attach an `LV_EVENT_DELETE` cleanup callback on *that object only*.
-   - Re-entrancy is guarded (`invoke_depth` + `pending_destroy`) so callbacks that delete their own widget or replace their own handler while executing are memory-safe.
-3. **Single-slot replacement:**
-   - Single-slot helpers store a 4-byte `lv_event_dsc_t*`. Calling `on_click(new_cb)` removes the previous descriptor and frees any fallback node immediately. Passing `nullptr` clears the handler.
+   - Larger captures (e.g., `[this, id, color]`) or non-trivial functors allocate a typed `HeapCallbackNode<F>` and attach an `LV_EVENT_DELETE` hook on *that object only*.
+   - Re-entrancy is guarded (`invoke_depth` + `pending_destroy`) so callbacks that replace their own handler or destroy their own widget while running are completely memory-safe.
+3. **Single-slot replacement & clearing:**
+   - Single-slot helpers store one `lv_event_dsc_t*`. Calling `on_click(new_cb)` removes the old descriptor and frees any heap node immediately; passing `nullptr` clears the handler.
 
 ---
 
-## 5. Gotchas & Notes
+## Quick Start
 
-- **Composite font defaults:** `ArcButton::label_font_` defaults to `nullptr` (LVGL's default theme font) so `ui/` has no dependency on app fonts. Pass `.label_font(...)` explicitly when you want a custom font.
-- **`LedRing` sizing:** `LedRing::emplace(parent, diameter)` defaults to `diameter = 0`, which derives the ring size from `min(parent_w, parent_h) - 20` (falling back to the display's smaller resolution minus 20px).
-- **Routing rule for composite widgets:** If a composite widget's text lives in an internal child (e.g., `Spinbox`, `LabelSwitch`), override `text_color()`, `text_font()`, etc. in the composite class to forward styling to the child.
-- **Spinbox digit-format clamping:** Changing `lv_spinbox_set_digit_format` resets LVGL's internal range/step; `lvly::Spinbox::update_digit_format()` re-applies `min_val_`, `max_val_`, and `step` immediately afterwards.
-- **Thread safety:** Always hold your display lock (e.g., `halpp::Display::Guard lock;` in `espuck`) before calling LVGL or `lvly::` APIs from non-LVGL threads.
+### 1. ESP-IDF Component
 
----
+Add `lvly` as a git submodule (e.g. under `deps/lvly` with `set(EXTRA_COMPONENT_DIRS "deps")` in your root `CMakeLists.txt`), then add `lvly` to `REQUIRES` in your component's `CMakeLists.txt`:
 
-## 6. Submodule Extraction Recipe
-
-When ready to extract `src/lvly/` into its own repository (e.g., `deps/lvglpp/`):
-
-1. Move `src/lvly/` → `<new-repo>/src/lvly/` (keep `src/lvly/obj_test.cpp` under `<new-repo>/tests/` or omit it from the library target).
-2. Add a minimal `CMakeLists.txt` (`add_library(lvglpp STATIC ...)` with `target_include_directories(lvglpp PUBLIC src)` and `target_link_libraries(lvglpp PUBLIC lvgl)`), plus an optional `idf_component.yml` / `CMakeLists.txt` `idf_component_register(...)` branch for ESP-IDF.
-3. Add the repo as a git submodule under `deps/` and point `main/CMakeLists.txt` and `sdlmain/CMakeLists.txt` at it — all `#include "ui/..."` and `#include "ui/composite/..."` paths remain unchanged.
-
----
-
-## 8. Building & Testing
-
-### ESP-IDF Component
-Add `lvly` as a component (e.g. git submodule under `deps/lvly` with `EXTRA_COMPONENT_DIRS "deps"), then list `lvly` in `REQUIRES` in your component's `CMakeLists.txt`.
-
-### Host / Desktop CMake
 ```cmake
+idf_component_register(
+    SRCS "main.cpp"
+    REQUIRES lvly
+)
+```
+
+`idf_component.yml` automatically declares the `lvgl/lvgl` (`^9.6.0`) dependency. Ensure your project compiles with C++26 (`gnu++26`).
+
+### 2. Host / Desktop CMake
+
+`lvly` automatically reuses your existing `lvgl::lvgl` or `lvgl` target:
+
+```cmake
+set(LVLY_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(deps/lvly lvly)
+
 target_link_libraries(my_app PRIVATE lvly::lvly)
 ```
 
-### Standalone Headless Unit Tests (No SDL2 Required)
+### 3. Standalone Headless Unit Tests (No SDL2 Required)
+
+`lvly` ships with a self-contained headless LVGL v9.6 test harness (360×360 in-memory display + no-op flush callback) using GoogleTest + ASan/UBSan:
+
 ```bash
+# Full unit test suite (22 test suites, runs in ~0.5s)
 cmake -G Ninja -S . -B build -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 cmake --build build --target lvly_tests
 ctest --test-dir build --output-on-failure
 
-# Minimal-config #if LV_USE_* compile-guard check:
-cmake -G Ninja -S . -B build_minimal -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLV_BUILD_CONF_PATH=tests/lv_conf_minimal.h -DLVLY_MINIMAL_CONFIG_TEST=ON
+# Minimal-config compile-guard test (all optional LV_USE_* widgets disabled)
+cmake -G Ninja -S . -B build_minimal -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DLV_BUILD_CONF_PATH=tests/lv_conf_minimal.h -DLVLY_MINIMAL_CONFIG_TEST=ON
 cmake --build build_minimal --target lvly_minimal_config_test
 ctest --test-dir build_minimal --output-on-failure
 ```
+
+---
+
+## Notes & Tips
+
+- **Thread safety:** LVGL is not thread-safe — always hold your display mutex before calling `lvly::` APIs from background or network threads.
+- **Composite fonts:** Composites like `ArcButton` default to LVGL's active theme font (`nullptr`); pass `.label_font(&my_font)` when you want a custom font.
+- **`LedRing` auto-sizing:** `LedRing::emplace(parent, 0)` derives its diameter from `min(parent_w, parent_h) - 20` (falling back to the display's smaller dimension minus 20 px).
+- **Custom composites:** If a composite widget stores its label in an internal child (like `Spinbox` or `LabelSwitch`), override `text_color()`, `text_font()`, etc. to forward styling to that child.

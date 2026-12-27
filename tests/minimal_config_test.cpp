@@ -17,6 +17,7 @@
 #include "lvly/container.h"
 #include "lvly/delayed_event.h"
 #include "lvly/dropdown.h"
+#include "lvly/fmt.h"
 #include "lvly/image.h"
 #include "lvly/label.h"
 #include "lvly/led.h"
@@ -43,6 +44,7 @@ int main() {
   auto ring = lvly::LedRing::create(screen, 80);
   lvly::DelayedEvent ev;
   ev.clear();
+  (void)lvly::fmt::to_string(42);
   (void)obj;
   (void)ring;
   return 0;

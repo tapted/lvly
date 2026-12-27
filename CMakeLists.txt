@@ -17,6 +17,7 @@ set(LVLY_SRCS
     "src/lvly/callback.cpp"
     "src/lvly/container.cpp"
     "src/lvly/delayed_event.cpp"
+    "src/lvly/fmt.cpp"
     "src/lvly/obj.cpp"
     "src/lvly/object.cpp"
     "src/lvly/screen.cpp"

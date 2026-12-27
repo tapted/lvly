@@ -583,13 +583,19 @@ TEST_F(UiObjTest, TableWrapFormattingAndSelection) {
   EXPECT_STREQ(table.get_cell_value(1, 1), "5");
   EXPECT_STREQ(table.get_cell_value(2, 1), "");
 
-  // Custom format string
-  table.data(nums, "#{}");
+  // Custom format string (printf-style via lvly::fmt)
+  table.data(nums, "#%d");
   EXPECT_STREQ(table.get_cell_value(0, 0), "#1");
   EXPECT_STREQ(table.get_cell_value(1, 1), "#5");
 
+  // String range via default data()
+  std::vector<std::string> labels = {"Alpha", "Beta"};
+  table.data(labels);
+  EXPECT_STREQ(table.get_cell_value(0, 0), "Alpha");
+  EXPECT_STREQ(table.get_cell_value(1, 0), "Beta");
+
   // Custom mapper
-  table.data_mapped(nums, [](int v) { return std::format("v{}", v * 10); });
+  table.data_mapped(nums, [](int v) { return lvly::fmt::format("v%d", v * 10); });
   EXPECT_STREQ(table.get_cell_value(2, 0), "v30");
 
   // Cell control flags & selection

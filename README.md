@@ -121,9 +121,10 @@ Both compile down to the **exact same LVGL calls** — `start_btn_.on_click([thi
 | `lvly/container.h` | `Container` | Transparent, non-scrollable `Object` defaulting to `Content × Content`, plus `Container::row` / `Container::column` |
 | `lvly/screen.h` | `Screen` | Top-level screen handle (`create`, `active`, `load`, `load_anim`) |
 | `lvly/delayed_event.h` | `DelayedEvent` | RAII one-shot LVGL timer (`set`, `restart`, `clear`, `run_once`) |
+| `lvly/fmt.h` | `lvly::fmt::to_string`, `format`, `format_to`, `format_value` | Zero-locale, zero-`<format>` formatting (`std::to_chars` + `vsnprintf`) |
 
 ### 1:1 LVGL Widgets (`src/lvly/`)
-`Arc` · `Bar` · `Button` · `Canvas` (with `Canvas::Layer` RAII + fast 16-bit/L8 pixel primitives & save/restore) · `Chart` (`ChartSeries`) · `Checkbox` · `Dropdown` · `Image` · `Label` · `Led` · `Line` · `QrCode` · `Roller` (with `step()` wrap/clamp) · `Slider` · `Spinner` · `Switch` · `Table` (with `std::format` `data()` & column-wrap helpers)
+`Arc` · `Bar` · `Button` · `Canvas` (with `Canvas::Layer` RAII + fast 16-bit/L8 pixel primitives & save/restore) · `Chart` (`ChartSeries`) · `Checkbox` · `Dropdown` · `Image` · `Label` · `Led` · `Line` · `QrCode` · `Roller` (with `step()` wrap/clamp) · `Slider` · `Spinner` · `Switch` · `Table` (with `lvly::fmt` `data()` & column-wrap helpers)
 
 ### Composite Widgets (`src/lvly/composite/`)
 | Header | Class | Description |

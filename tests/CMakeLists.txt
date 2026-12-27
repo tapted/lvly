@@ -19,6 +19,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 add_executable(lvly_tests
+    fmt_test.cpp
     lvly_test.cpp
 )
 target_include_directories(lvly_tests PRIVATE "${CMAKE_CURRENT_LIST_DIR}")

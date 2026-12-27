@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <format>
 #include <iterator>
 #include <lvgl.h>
 #include <optional>
@@ -10,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "lvly/fmt.h"
 #include "lvly/obj.h"
 
 #if LV_USE_TABLE
@@ -118,15 +118,17 @@ class Table : public Obj {
     return set_cell_strings(strings);
   }
 
-  template <typename Range, typename ItemType = typename Range::value_type>
-  Table& data(const Range& items, std::format_string<const ItemType&> format_str) {
-    return data_mapped(items,
-                       [format_str](const ItemType& item) { return std::format(format_str, item); });
+  // Formats each item with a printf-style format string (e.g. "#%d", "$%.2f", "[%s]").
+  template <typename Range>
+  Table& data(const Range& items, const char* printf_fmt) {
+    return data_mapped(
+        items, [printf_fmt](const auto& item) { return fmt::format_value(printf_fmt, item); });
   }
 
+  // Formats each item using lvly::fmt::to_string (zero-locale std::to_chars for integers).
   template <typename Range>
   Table& data(const Range& items) {
-    return data(items, "{}");
+    return data_mapped(items, [](const auto& item) { return fmt::to_string(item); });
   }
 
  private:

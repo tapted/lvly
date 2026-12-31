@@ -99,7 +99,7 @@ class EpdMenu : public Obj {
   };
 
   void rebuild_level();
-  void update_selection_visuals();
+  void update_selection_visuals(size_t prev_selected);
   const char* label_at(size_t index) const;
 
   EpdMenuConfig cfg_{};

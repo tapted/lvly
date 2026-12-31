@@ -28,9 +28,7 @@ EpdMenu& EpdMenu::emplace(lv_obj_t* parent, EpdMenuConfig cfg) {
       .pad({.hor = 8, .ver = 2})
       .flex_row({.main = FlexAlign::Start, .cross = FlexAlign::Center, .gap = 4});
 
-  title_label_.emplace(header_)
-      .text_static("")
-      .text_color(cfg_.bg_color);
+  title_label_.emplace(header_).text_static("").text_color(cfg_.bg_color);
   if (cfg_.title_font) {
     title_label_.text_font(cfg_.title_font);
   }
@@ -107,16 +105,22 @@ const char* EpdMenu::current_title() const {
 const char* EpdMenu::select(size_t index) {
   const size_t count = item_count();
   if (count == 0) return "";
+  const size_t prev = selected_;
   selected_ = index % count;
-  update_selection_visuals();
+  if (selected_ != prev) {
+    update_selection_visuals(prev);
+  }
   return current_label();
 }
 
 const char* EpdMenu::next() {
   const size_t count = item_count();
   if (count == 0) return "";
+  const size_t prev = selected_;
   selected_ = (selected_ + 1U) % count;
-  update_selection_visuals();
+  if (selected_ != prev) {
+    update_selection_visuals(prev);
+  }
   return current_label();
 }
 
@@ -171,11 +175,10 @@ void EpdMenu::rebuild_level() {
   circles_.reserve(count);
 
   for (size_t i = 0; i < count; ++i) {
-    auto row = Container::row(list_, {.main = FlexAlign::Start,
-                                      .cross = FlexAlign::Center,
-                                      .gap = 8})
-                   .size(Full, cfg_.row_height)
-                   .pad({.hor = 2, .ver = 0});
+    auto row =
+        Container::row(list_, {.main = FlexAlign::Start, .cross = FlexAlign::Center, .gap = 8})
+            .size(Full, cfg_.row_height)
+            .pad({.hor = 2, .ver = 0});
 
     Object circle = Object::create(row)
                         .remove_style_all()
@@ -183,27 +186,26 @@ void EpdMenu::rebuild_level() {
                         .size(cfg_.circle_size, cfg_.circle_size)
                         .radius(LV_RADIUS_CIRCLE)
                         .border({.width = cfg_.circle_border, .color = cfg_.fg_color})
+                        .bg_color((i == selected_) ? cfg_.fg_color : cfg_.bg_color)
                         .bg_opa(LV_OPA_COVER);
     circles_.push_back(circle);
 
-    auto lbl = Label::create(row)
-                   .text_static(label_at(i))
-                   .text_color(cfg_.fg_color)
-                   .flex_grow(1);
+    auto lbl = Label::create(row).text_static(label_at(i)).text_color(cfg_.fg_color).flex_grow(1);
     if (cfg_.item_font) {
       lbl.text_font(cfg_.item_font);
     }
   }
-
-  update_selection_visuals();
 }
 
-void EpdMenu::update_selection_visuals() {
-  for (size_t i = 0; i < circles_.size(); ++i) {
-    circles_[i].bg_color((i == selected_) ? cfg_.fg_color : cfg_.bg_color);
-  }
-}
+    void EpdMenu::update_selection_visuals(size_t prev_selected) {
+      if (prev_selected < circles_.size()) {
+        circles_[prev_selected].bg_color(cfg_.bg_color);
+      }
+      if (selected_ < circles_.size()) {
+        circles_[selected_].bg_color(cfg_.fg_color);
+      }
+    }
 
-}  // namespace lvly
+  }  // namespace lvly
 
 #endif  // LV_USE_LABEL

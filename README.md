@@ -127,8 +127,12 @@ Both compile down to the **exact same LVGL calls** — `start_btn_.on_click([thi
 `Arc` · `Bar` · `Button` · `Canvas` (with `Canvas::Layer` RAII + fast 16-bit/L8 pixel primitives & save/restore) · `Chart` (`ChartSeries`) · `Checkbox` · `Dropdown` · `Image` · `Label` · `Led` · `Line` · `QrCode` · `Roller` (with `step()` wrap/clamp) · `Slider` · `Spinner` · `Switch` · `Table` (with `lvly::fmt` `data()` & column-wrap helpers)
 
 ### Composite Widgets (`src/lvly/composite/`)
+
+See the **[Composite Widgets Guide](src/lvly/composite/README.md)** for full API details, LVGL config guards, and usage examples.
+
 | Header | Class | Description |
 | :--- | :--- | :--- |
+| `epd_menu.h` | `EpdMenu` | High-contrast single-button hierarchical e-Paper menu with minimal 2-circle selection invalidation for partial updates |
 | `confirm_modal.h` | `ConfirmModal` | Full-screen dimmed confirmation overlay with auto-hide confirm/cancel callbacks |
 | `label_switch.h` | `LabelSwitch` | Tappable labeled toggle row with `on_change` |
 | `page_menu.h` | `PageMenu` | Multi-page navigation menu with styled nav cards and high-contrast back pill (modern replacement for deprecated `lv_menu`) |
@@ -152,7 +156,7 @@ Both compile down to the **exact same LVGL calls** — `start_btn_.on_click([thi
 | Category | Widgets | Construction | Copy / Move |
 | :--- | :--- | :--- | :--- |
 | **Stateless handle** | `Object`, `Container`, `Screen`, `Label`, `Button`, `Arc`, `Image`, `Roller`, `Switch`, `Slider`, `Bar`, `Checkbox`, `Dropdown`, `Spinner`, `Line`, `Led`, `Chart`, `QrCode`, `LedRing`, `SliderButton` | Value member + `.emplace(parent)`, **or** fire-and-forget `lvly::Widget::create(parent)` | Copyable & movable (safe to capture by value in lambdas) |
-| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `PageMenu`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` | Non-copyable, non-movable (guarantees `this` stability for LVGL callbacks) |
+| **Stateful / composite** | `Table`, `Canvas`, `Spinbox`, `LabelSwitch`, `ConfirmModal`, `PageMenu`, `EpdMenu`, `ArcButton`, `NeonArcButton`, `BevelArcButton` | Value member + `.emplace(parent)` | Non-copyable, non-movable (guarantees `this` stability for LVGL callbacks) |
 
 > **Why `::create(parent)` instead of a 1-arg constructor?**
 > Stateless handles are copyable, so a 1-arg `Object(const Obj& parent)` constructor would collide with the copy constructor `Object(const Object&)` whenever the parent is also an `lvly::Object`. Using `.emplace(parent)` for members, `::create(parent)` for fire-and-forget children, and `Object::wrap(lv_obj)` for existing pointers keeps every intent unambiguous.

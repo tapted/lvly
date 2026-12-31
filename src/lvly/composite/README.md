@@ -33,15 +33,35 @@ All composite widgets follow the same core `lvly` rules:
 High-contrast, zero-animation hierarchical menu designed for **single-button e-Paper UIs** (short press → `next()`, long press → `activate()`).
 
 - **Automatic navigation row:** Row `0` is automatically `"Exit"` on the root level and `"Back"` inside any submenu (restoring the previous selection index when returning).
-- **Minimal dirty regions for partial e-Paper updates:** Each row renders a hollow/filled radio circle next to a static label. `select()` and `next()` update `bg_color` **only on the old and new circles** — leaving all labels, the inverted header bar, and the optional bottom hint bar completely un-invalidated so partial-window e-Paper drivers only refresh the narrow radio-circle gutter.
-- **Static data spans:** Item arrays (`std::span<const EpdMenuItem>`) and label strings must outlive the menu (typically `static constexpr` / stack arrays in the menu loop).
+- **Minimal dirty regions for partial e-Paper updates:** Each row renders a hollow/filled radio circle next to a label. `select()` and `next()` update `bg_color` **only on the old and new circles** — leaving all labels, the inverted header bar, and the optional bottom hint bar completely un-invalidated so partial-window e-Paper drivers only refresh the narrow radio-circle gutter.
+- **ROM-resident (`static constexpr`) item tables with dynamic labels:** The `ctx` pointer passed to `set_root()` acts as both the Exit callback context and the default context for any item whose own `item.ctx` is `nullptr`. Combined with `EpdMenuItem::tag` (`int32_t`), `on_item_activate(item, ctx)`, and `format_label(item, label, ctx)`, entire menu trees can live in flash (`.rodata`) with zero global RAM buffers. Call `refresh_labels()` after mutating state to re-run `format_label` on the current level without rebuilding widgets or losing selection; `current_label()` and `next()` return the live formatted label text.
 
 ```cpp
 #include "lvly/composite/epd_menu.h"
 
-const std::array<lvly::EpdMenuItem, 2> items = {{
-    {.label = "Wi-Fi / OTA", .on_activate = &on_wifi, .ctx = &state},
-    {.label = "Power Off",   .on_activate = &on_power_off, .ctx = &state},
+void format_volume(const lvly::EpdMenuItem& item, lvly::Label& lbl, void* ctx) {
+  auto* state = static_cast<AppState*>(ctx);
+  if (item.tag == state->volume_pct) {
+    lbl.text_fmt("%s*", item.label);
+  } else {
+    lbl.text_static(item.label);
+  }
+}
+
+void on_set_volume(const lvly::EpdMenuItem& item, void* ctx) {
+  auto* state = static_cast<AppState*>(ctx);
+  state->volume_pct = static_cast<uint8_t>(item.tag);
+  state->menu->refresh_labels();
+}
+
+static constexpr std::array<lvly::EpdMenuItem, 2> kVolumeItems = {{
+    {.label = "50%",  .on_item_activate = &on_set_volume, .format_label = &format_volume, .tag = 50},
+    {.label = "100%", .on_item_activate = &on_set_volume, .format_label = &format_volume, .tag = 100},
+}};
+
+static constexpr std::array<lvly::EpdMenuItem, 2> kRootItems = {{
+    {.label = "Volume",    .submenu = kVolumeItems},
+    {.label = "Power Off", .on_activate = &on_power_off},
 }};
 
 lvly::EpdMenu menu;
@@ -55,9 +75,9 @@ menu.emplace(scr, {
     .row_height = 28,
     .circle_size = 13,
 });
-menu.set_root("Menu", items, &on_exit, &state);
+menu.set_root("Menu", kRootItems, &on_exit, &state);
 
-const char* spoken = menu.next();          // Advance selection (wraps around)
+const char* spoken = menu.next();          // Advance selection (returns formatted label)
 auto result = menu.activate();             // Exited / NavigatedBack / EnteredSubmenu / Activated
 ```
 

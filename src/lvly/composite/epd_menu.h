@@ -15,11 +15,16 @@ namespace lvly {
 
 struct EpdMenuItem {
   using ActionCb = void (*)(void* ctx);
+  using ItemActionCb = void (*)(const EpdMenuItem& item, void* ctx);
+  using FormatCb = void (*)(const EpdMenuItem& item, Label& label, void* ctx);
 
   const char* label = "";
   ActionCb on_activate = nullptr;
-  void* ctx = nullptr;
+  ItemActionCb on_item_activate = nullptr;
+  FormatCb format_label = nullptr;
+  void* ctx = nullptr;  // Overrides the menu's root context when non-null.
   std::span<const EpdMenuItem> submenu = {};
+  int32_t tag = 0;  // Caller-defined discriminator (e.g., enum value or numeric option).
 };
 
 struct EpdMenuConfig {
@@ -52,6 +57,8 @@ enum class EpdMenuActionResult : uint8_t {
 //   - Row 0 is automatically "Exit" on the root menu and "Back" inside any submenu.
 //   - Each row displays a circle indicator (filled = selected, hollow = unselected) next to a
 //     large crisp label with zero animations, gradients, or scrollbars.
+//   - Item arrays can live in flash (`static constexpr`) when using `set_root()`'s shared context
+//     pointer, `EpdMenuItem::tag`, and `EpdMenuItem::format_label` for dynamic text.
 //   - Short press -> next() (wraps around); Long press -> activate() (enters submenu or runs
 //     callback).
 class EpdMenu : public Obj {
@@ -69,18 +76,23 @@ class EpdMenu : public Obj {
     return emplace(parent.get_lv_obj(), cfg);
   }
 
-  // Sets the root menu title, static/long-lived item span, and optional Exit callback.
+  // Sets the root menu title, static/long-lived item span, optional Exit callback, and default
+  // context pointer (passed to `on_exit` as well as any item callback whose `item.ctx` is null).
   EpdMenu& set_root(const char* title, std::span<const EpdMenuItem> items,
-                    ActionCb on_exit = nullptr, void* exit_ctx = nullptr);
+                    ActionCb on_exit = nullptr, void* ctx = nullptr);
 
-  // Advances selection to the next row (wrapping back to row 0) and returns its label.
+  // Advances selection to the next row (wrapping back to row 0) and returns its rendered label.
   const char* next();
 
-  // Selects a specific row index (clamped modulo item_count()) and returns its label.
+  // Selects a specific row index (clamped modulo item_count()) and returns its rendered label.
   const char* select(size_t index);
 
   // Activates the currently highlighted row (Exit, Back, enter submenu, or invoke callback).
   EpdMenuActionResult activate();
+
+  // Re-runs `format_label` (or restores static text) for every item on the current level without
+  // tearing down widgets or changing selection.
+  void refresh_labels();
 
   // Pops back to the root menu without invoking the Exit callback.
   void reset_to_root();
@@ -99,6 +111,7 @@ class EpdMenu : public Obj {
   };
 
   void rebuild_level();
+  void apply_item_label(const EpdMenuItem& item, Label& lbl) const;
   void update_selection_visuals(size_t prev_selected);
   const char* label_at(size_t index) const;
 
@@ -111,9 +124,10 @@ class EpdMenu : public Obj {
 
   std::vector<MenuLevel> stack_;
   std::vector<Object> circles_;
+  std::vector<Label> labels_;
   size_t selected_ = 0;
   ActionCb on_exit_ = nullptr;
-  void* exit_ctx_ = nullptr;
+  void* default_ctx_ = nullptr;
 };
 
 }  // namespace lvly

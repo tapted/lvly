@@ -8,9 +8,10 @@ EpdMenu& EpdMenu::emplace(lv_obj_t* parent, EpdMenuConfig cfg) {
   cfg_ = cfg;
   stack_.clear();
   circles_.clear();
+  labels_.clear();
   selected_ = 0;
   on_exit_ = nullptr;
-  exit_ctx_ = nullptr;
+  default_ctx_ = nullptr;
 
   set_lv_obj(lv_obj_create(parent));
   remove_style_all()
@@ -60,9 +61,9 @@ EpdMenu& EpdMenu::emplace(lv_obj_t* parent, EpdMenuConfig cfg) {
 }
 
 EpdMenu& EpdMenu::set_root(const char* title, std::span<const EpdMenuItem> items, ActionCb on_exit,
-                           void* exit_ctx) {
+                           void* ctx) {
   on_exit_ = on_exit;
-  exit_ctx_ = exit_ctx;
+  default_ctx_ = ctx;
   stack_.clear();
   stack_.push_back({.title = title ? title : "", .items = items, .return_index = 0});
   selected_ = 0;
@@ -95,6 +96,10 @@ const char* EpdMenu::label_at(size_t index) const {
 }
 
 const char* EpdMenu::current_label() const {
+  if (selected_ < labels_.size() && labels_[selected_]) {
+    const char* txt = labels_[selected_].get_text();
+    if (txt) return txt;
+  }
   return label_at(selected_);
 }
 
@@ -136,7 +141,7 @@ EpdMenuActionResult EpdMenu::activate() {
       return EpdMenuActionResult::NavigatedBack;
     }
     if (on_exit_) {
-      on_exit_(exit_ctx_);
+      on_exit_(default_ctx_);
     }
     return EpdMenuActionResult::Exited;
   }
@@ -157,11 +162,35 @@ EpdMenuActionResult EpdMenu::activate() {
     return EpdMenuActionResult::EnteredSubmenu;
   }
 
+  void* cb_ctx = item.ctx ? item.ctx : default_ctx_;
+  if (item.on_item_activate) {
+    item.on_item_activate(item, cb_ctx);
+    return EpdMenuActionResult::Activated;
+  }
   if (item.on_activate) {
-    item.on_activate(item.ctx);
+    item.on_activate(cb_ctx);
     return EpdMenuActionResult::Activated;
   }
   return EpdMenuActionResult::None;
+}
+
+void EpdMenu::apply_item_label(const EpdMenuItem& item, Label& lbl) const {
+  if (item.format_label) {
+    item.format_label(item, lbl, item.ctx ? item.ctx : default_ctx_);
+  } else {
+    lbl.text_static(item.label ? item.label : "");
+  }
+}
+
+void EpdMenu::refresh_labels() {
+  if (stack_.empty()) return;
+  const auto& items = stack_.back().items;
+  for (size_t i = 0; i < items.size(); ++i) {
+    const size_t row_idx = i + 1U;
+    if (row_idx < labels_.size() && labels_[row_idx]) {
+      apply_item_label(items[i], labels_[row_idx]);
+    }
+  }
 }
 
 void EpdMenu::rebuild_level() {
@@ -170,10 +199,13 @@ void EpdMenu::rebuild_level() {
   title_label_.text_static(stack_.back().title);
   lv_obj_clean(list_.get_lv_obj());
   circles_.clear();
+  labels_.clear();
 
   const size_t count = item_count();
   circles_.reserve(count);
+  labels_.reserve(count);
 
+  const auto& items = stack_.back().items;
   for (size_t i = 0; i < count; ++i) {
     auto row =
         Container::row(list_, {.main = FlexAlign::Start, .cross = FlexAlign::Center, .gap = 8})
@@ -190,22 +222,28 @@ void EpdMenu::rebuild_level() {
                         .bg_opa(LV_OPA_COVER);
     circles_.push_back(circle);
 
-    auto lbl = Label::create(row).text_static(label_at(i)).text_color(cfg_.fg_color).flex_grow(1);
+    auto lbl = Label::create(row).text_color(cfg_.fg_color).flex_grow(1);
     if (cfg_.item_font) {
       lbl.text_font(cfg_.item_font);
     }
+    if (i == 0) {
+      lbl.text_static(label_at(0));
+    } else {
+      apply_item_label(items[i - 1U], lbl);
+    }
+    labels_.push_back(lbl);
   }
 }
 
-    void EpdMenu::update_selection_visuals(size_t prev_selected) {
-      if (prev_selected < circles_.size()) {
-        circles_[prev_selected].bg_color(cfg_.bg_color);
-      }
-      if (selected_ < circles_.size()) {
-        circles_[selected_].bg_color(cfg_.fg_color);
-      }
-    }
+void EpdMenu::update_selection_visuals(size_t prev_selected) {
+  if (prev_selected < circles_.size()) {
+    circles_[prev_selected].bg_color(cfg_.bg_color);
+  }
+  if (selected_ < circles_.size()) {
+    circles_[selected_].bg_color(cfg_.fg_color);
+  }
+}
 
-  }  // namespace lvly
+}  // namespace lvly
 
 #endif  // LV_USE_LABEL

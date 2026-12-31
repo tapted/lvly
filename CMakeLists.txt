@@ -35,6 +35,7 @@ set(LVLY_SRCS
     "src/lvly/composite/arc_button.cpp"
     "src/lvly/composite/bevel_arc_button.cpp"
     "src/lvly/composite/confirm_modal.cpp"
+    "src/lvly/composite/epd_menu.cpp"
     "src/lvly/composite/label_switch.cpp"
     "src/lvly/composite/led_ring.cpp"
     "src/lvly/composite/neon_arc_button.cpp"
